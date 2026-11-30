@@ -15,3 +15,18 @@
 - spec.md does not exist yet, so there were no validation cases to run.
 
 **Did it work:** Yes. The repo is public on GitHub with all files pushed. Both invites were sent and are pending until each teammate accepts.
+
+## 2026-11-30 — Draft spec.md from the team's plan
+
+**Who:** JD Wilson
+
+**What they asked:** Draft spec.md from the team's plain-English plan (a construction schedule game), following the spec guide in Part 1: Design, and clarify anything unclear.
+
+**What changed:**
+- spec.md did not exist yet, so this request creates it.
+- Asked JD four questions. Answers: web app; full draft, with each teammate committing their own part; use the proposed owner split (JD = schedule engine, Andrew = events/scoring/scenarios, Harrison = screens/UI); graded-points scoring.
+- Wrote the full team draft outside the repo (`Final Project/Project 3 Planning/spec_full_draft.md`) so each teammate can copy in their own sections.
+- Created spec.md with JD's sections: Purpose, Inputs, Calculations (schedule engine, cost rules, subcontractor conflicts, simulation clock), Platform and structure, Team workflow. Andrew's and Harrison's sections are placeholders for them to fill and commit. Design review and Validation plan are placeholders for Part 1 Steps 4 and 5.
+- No code exists yet, so there were no validation cases to run.
+
+**Did it work:** Yes. The spec draft is written. Open questions for the team (game speed, fees, event odds, same events on attempt 2, meaning of "start date", negative lags, TA approval) are listed at the end of the full draft.

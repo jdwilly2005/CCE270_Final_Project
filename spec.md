@@ -1,0 +1,146 @@
+# Spec: Construction Schedule Game (working title)
+
+## Purpose
+
+A browser game that teaches construction scheduling. The player manages a CPM schedule of 12 to 15 activities on an 8-week (40-working-day) project, reacts to random problems like weather and late materials, and tries to finish on or before the contract date and under the contract budget.
+
+- The player learns how relationships (FS, SS, FF), lags, the critical path, and crashing affect the finish date and the cost.
+- The player plays 3 scenarios, gets 2 attempts at each, and the final score is the sum of the best attempt in each scenario.
+
+## Users
+
+*Harrison Coy will write this section.*
+
+## Inputs
+
+**Scenario data (built into the game, one set per scenario):**
+- Project name and description
+- Contract duration: 40 working days (8 weeks at 5 working days per week)
+- Contract budget ($)
+- General conditions cost ($ per working day): site overhead that accrues every day the project is open
+- Liquidated damages ($ per working day late)
+- 12 to 15 activities, each with:
+  - ID and name
+  - Normal duration (working days) and minimum (crash) duration (working days)
+  - Base cost ($)
+  - Crash cost ($ per working day shortened)
+  - Outdoor flag (yes/no), used by weather events
+- Relationships, each with: predecessor, successor, type (FS, SS, or FF), lag (working days), and a **hard/soft** flag
+  - Hard = physical logic (you can't pour concrete before the forms are built)
+  - Soft = preferred sequence that the player can safely change
+
+**Player edits (before the run and while it runs):**
+- Activity duration (working days), between the minimum duration and the normal duration plus 5 working days (proposed)
+- Relationship type (FS, SS, or FF)
+- Lag (working days, 0 or more)
+- Activity planned start (working day). An activity can be pushed later within its float, but never earlier than its logic allows.
+- Which locks during the run: finished activities can't be edited. For an in-progress activity, only its remaining duration can be changed.
+
+## Calculations
+
+### Schedule engine (CPM)
+
+Working days only. The project starts at day 0. An activity with ES = 0 and a duration of 5 is shown to the player as "Day 1 to Day 5".
+
+1. **Forward pass.** ES of an activity = the largest of these over all of its predecessors (and never less than 0 or its player-set planned start):
+   - FS: predecessor EF + lag
+   - SS: predecessor ES + lag
+   - FF: predecessor EF + lag − this activity's duration
+   - EF = ES + duration
+2. **Project finish** = the largest EF.
+3. **Backward pass.** Start every activity with no successors at LF = project finish. LF of an activity = the smallest of these over all of its successors:
+   - FS: successor LS − lag
+   - SS: successor LS − lag + this activity's duration
+   - FF: successor LF − lag
+   - LS = LF − duration
+4. **Total float** = LS − ES. Activities with total float = 0 are critical and drawn in red.
+5. **Recalculate** after every edit and every event, using actual dates for finished and in-progress work.
+6. **Scenario rule:** at the start of each scenario (normal durations, no events), exactly 8 activities are critical, and the project finishes on day 40.
+
+### Cost rules
+
+- **Crashing:** shortening an activity costs its crash rate × working days shortened.
+- **Change fee:** every edit (duration, relationship, lag, or start) costs a flat $250 (proposed). This represents coordination with subs and follows the team plan that every adjustment costs money.
+- **Lengthening** a duration costs only the change fee. Base cost is not refunded.
+- **General conditions:** $ per working day × actual project duration (working days).
+- **Liquidated damages:** $ per working day × working days past the contract date.
+- **Total cost** = sum of base costs + crash costs + change fees + event costs + general conditions + liquidated damages.
+- **Starting budget rule:** each scenario's contract budget is set so that the cost of the original schedule with no events and no edits is 95% of the budget. That leaves 5% contingency.
+
+### Subcontractor conflicts
+
+- A conflict happens when the player weakens a **hard** relationship and the successor actually starts earlier than the original hard logic allowed. Weakening means changing its type, cutting its lag, or removing it.
+- The penalty is a delay added to the successor that equals the number of working days it started too early plus 2 working days (proposed).
+- Conflict delay is locked. That activity can't be crashed afterward, so the time can't be made up.
+- Soft relationships can be changed with no conflict penalty, only the change fee.
+
+### Simulation clock
+
+- 1 working day = 2 real seconds (proposed). 8 weeks then take about 80 seconds plus pauses.
+- **Weekly pause:** after each week (every 5 working days), the clock pauses and a 15-second countdown asks "Any changes?" The player can edit during the countdown. The run resumes automatically at 0, or right away if the player clicks Resume.
+- **Event pause:** an unforeseen event stops the clock until the player clicks Continue. The player can edit first.
+- The player can also edit while the clock runs. There are no other pauses.
+
+### Random events
+
+*Andrew Rice will write this section.*
+
+### Scoring
+
+*Andrew Rice will write this section.*
+
+### Scenarios
+
+*Andrew Rice will write this section.*
+
+## Outputs
+
+*Andrew Rice will write this section.*
+
+## Screens
+
+*Harrison Coy will write this section.*
+
+## Platform and structure
+
+- **Web app:** a single `index.html` (HTML, CSS, and JavaScript in one file) hosted on GitHub Pages. No server, no login.
+- Scenario data is stored as JavaScript objects inside `index.html`.
+- Best scores are saved in the browser's localStorage, so they're lost if the player clears their browser data.
+- Repository files:
+  - `index.html`: the game
+  - `spec.md`: this spec
+  - `README.md`: what it is, how to play, screenshots, link, contributions, sources
+  - `AGENTS.md` / `CLAUDE.md`: team rules for every teammate's AI agent
+  - `prompts.md`: prompt log
+  - `chats/`: each teammate's exported agent chats
+  - `screenshots/`: images used in the README
+
+## Out of scope
+
+*Harrison Coy will write this section.*
+
+## Team workflow
+
+| Area | Owner |
+|---|---|
+| Schedule engine: CPM math, relationships, lags, crashing, cost rules, subcontractor conflicts, clock | JD Wilson |
+| Random events, scoring, scenario data (3 scenarios) | Andrew Rice |
+| Screens, Gantt chart drawing, look and feel, How to Play text | Harrison Coy |
+| Validation cases and results | Everyone: each owner validates their own area |
+| README, screenshots, contribution report | Everyone |
+
+- Pull before starting. Say in the group chat what you're working on. Push after every change that passes validation.
+- Only one person edits `spec.md` at a time. Pull first, and push as soon as you're done.
+
+## Design review
+
+*To be added in Part 1, Step 4: run the agent's design review, then list each suggestion and what the team decided.*
+
+## Validation plan
+
+*To be added in Part 1, Step 5: at least 3 validation cases with exact inputs, expected outputs, and a trusted source for each, plus property checks and edge cases.*
+
+Ideas to start from:
+- The CPM forward and backward pass can be checked against a worked FS/SS/FF example with lags from a scheduling textbook or a class handout.
+- Scoring and cost totals can be checked by hand calculation.
+- Seeded random events make a run repeatable, so the same seed must always give the same events.
