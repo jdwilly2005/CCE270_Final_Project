@@ -10,6 +10,8 @@
 - Checked tools: git was installed and `user.name`/`user.email` were set. The GitHub CLI was missing, so JD installed gh 2.106.0 and signed in as jdwilly2005.
 - Created the folder `CCE 270/CCE270_Final_Project`.
 - Added AGENTS.md, CLAUDE.md and prompts.md.
+- Initialized Git on branch `main`, committed the three files, and published the public repo https://github.com/jdwilly2005/CCE270_Final_Project.
+- After JD approved, invited andrewcrice21 (Andrew Rice) and kickcoy1 (Harrison Coy) as collaborators with write access.
 - spec.md does not exist yet, so there were no validation cases to run.
 
-**Did it work:** In progress. Publishing to GitHub and teammate invites are not done yet.
+**Did it work:** Yes. The repo is public on GitHub with all files pushed. Both invites were sent and are pending until each teammate accepts.
