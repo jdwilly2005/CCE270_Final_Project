@@ -9,7 +9,10 @@ A browser game that teaches construction scheduling. The player manages a CPM sc
 
 ## Users
 
-*Harrison Coy will write this section.*
+- **Who:** Construction management and civil engineering students (for example, CCE 270 classmates), plus early-career project engineers and assistant superintendents.
+- **What they already know:** The basic order of construction work (sitework, foundations, framing, finishes), how to read a Gantt chart, and what a budget and a deadline are.
+- **What they may not know yet:** Start-to-Start and Finish-to-Finish relationships, lags, total float, and the cost of crashing. The game's instructions screen explains these terms in one or two sentences each.
+- **Where they play:** On a laptop or desktop browser. No install, no account.
 
 ## Inputs
 
@@ -99,7 +102,16 @@ Working days only. The project starts at day 0. An activity with ES = 0 and a du
 
 ## Screens
 
-*Harrison Coy will write this section.*
+Look: simple and clean, more polished than ThatPMGame. That means flat modern colors, plenty of white space, a readable sans-serif font, and red for critical work only. No cluttered borders or bright yellow banners.
+
+1. **Home:** game title, Play, How to Play, and the 3 scenario cards with each one's best score so far.
+2. **How to Play:** short explanation of the goal, FS/SS/FF, lag, float, crashing, the events, and scoring.
+3. **Planning (before the run):** scenario name, contract date, and budget on top. Gantt chart in the middle. Below it an activity table with editable duration, relationship, lag, and planned start, with each change's cost shown before it's applied. A cost panel and a **Start** button.
+4. **Running:** the same layout with a day counter and a moving today line. Edits are still allowed. Two pop-ups:
+   - Weekly pop-up: "Week N done. Any changes?" with a 15-second countdown and a Resume button
+   - Event pop-up: what happened and its impact, with a Continue button
+5. **Results (after each attempt):** finish vs. contract, cost vs. budget with the breakdown, points, and the event log. Buttons: **Try Again** (if attempt 2 is left) or **Next Scenario**.
+6. **Final Score:** the three scenario scores and the total out of 600, plus Play Again.
 
 ## Platform and structure
 
@@ -117,7 +129,13 @@ Working days only. The project starts at day 0. An activity with ES = 0 and a du
 
 ## Out of scope
 
-*Harrison Coy will write this section.*
+- User accounts, online leaderboards, and multiplayer
+- Assigning crews or resources, and resource leveling
+- Holidays and weekend work (5-day work weeks only)
+- Saving and resuming a scenario partway through
+- Phone layouts (laptop and desktop browsers only)
+- Sound and music
+- Player-made custom scenarios
 
 ## Team workflow
 

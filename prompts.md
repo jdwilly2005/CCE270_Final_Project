@@ -30,3 +30,16 @@
 - No code exists yet, so there were no validation cases to run.
 
 **Did it work:** Yes. The spec draft is written. Open questions for the team (game speed, fees, event odds, same events on attempt 2, meaning of "start date", negative lags, TA approval) are listed at the end of the full draft.
+
+## 2026-11-30 — Add Harrison Coy's spec.md sections
+
+**Who:** Harrison Coy
+
+**What they asked:** Pull the latest changes from GitHub, replace the existing Harrison Coy placeholders in `spec.md` under Users, Screens, and Out of scope with the supplied section text without changing other sections, add this prompt-log entry, commit with the requested message, and push to GitHub.
+
+**What changed:**
+- Replaced the three existing placeholders with the supplied Users, Screens, and Out of scope content while keeping the existing headings.
+- Added this prompt-log entry.
+- Pulled from `origin/main`; it was already up to date. `git diff --check` passed, and no concrete validation cases are currently defined in `spec.md`.
+
+**Did it work:** Yes. The supplied content is in place, existing headings were preserved, and the scoped diff passed validation. No concrete validation cases are currently defined in `spec.md`.
