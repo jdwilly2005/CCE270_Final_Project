@@ -18,10 +18,12 @@ A browser game that teaches construction scheduling. The player manages a CPM sc
 
 **Scenario data (built into the game, one set per scenario):**
 - Project name and description
-- Contract duration: 40 working days (8 weeks at 5 working days per week)
+- Contract start date (calendar date, a Monday). The project start is fixed; the player cannot move it.
+- Contract duration: 40 weekdays (8 weeks, Monday to Friday). The contract date is the 40th weekday.
 - Contract budget ($)
-- General conditions cost ($ per working day): site overhead that accrues every day the project is open
-- Liquidated damages ($ per working day late)
+- General conditions cost ($ per weekday): site overhead that accrues every weekday the project is open
+- Overtime premium ($ per weekend day worked), used when the player picks a 6- or 7-day work week
+- Liquidated damages ($ per weekday late)
 - 12 to 15 activities, each with:
   - ID and name
   - Normal duration (working days) and minimum (crash) duration (working days)
@@ -36,14 +38,17 @@ A browser game that teaches construction scheduling. The player manages a CPM sc
 - Activity duration (working days), between the minimum duration and the normal duration plus 5 working days (proposed)
 - Relationship type (FS, SS, or FF)
 - Lag (working days, 0 or more)
+- Add a relationship (predecessor, successor, type, lag) or remove one. A new relationship is always soft. A relationship that would create a loop is refused.
 - Activity planned start (working day). An activity can be pushed later within its float, but never earlier than its logic allows.
+- Work week: 5 days (Monday to Friday, the default), 6 days (adds Saturday), or 7 days (adds Saturday and Sunday). Weekend days cost the overtime premium.
 - Which locks during the run: finished activities can't be edited. For an in-progress activity, only its remaining duration can be changed.
+- All durations, lags, and delays are whole working days.
 
 ## Calculations
 
 ### Schedule engine (CPM)
 
-Working days only. The project starts at day 0. An activity with ES = 0 and a duration of 5 is shown to the player as "Day 1 to Day 5".
+The CPM works in working days. A working day is a day the crew works: Monday to Friday, plus Saturday on a 6-day week, or Saturday and Sunday on a 7-day week. The game maps working days to calendar dates using the current work week. The project starts at day 0. An activity with ES = 0 and a duration of 5 is shown to the player as "Day 1 to Day 5".
 
 1. **Forward pass.** ES of an activity = the largest of these over all of its predecessors (and never less than 0 or its player-set planned start):
    - FS: predecessor EF + lag
@@ -58,60 +63,70 @@ Working days only. The project starts at day 0. An activity with ES = 0 and a du
    - LS = LF − duration
 4. **Total float** = LS − ES. Activities with total float = 0 are critical and drawn in red.
 5. **Recalculate** after every edit and every event, using actual dates for finished and in-progress work.
-6. **Scenario rule:** at the start of each scenario (normal durations, no events), exactly 8 activities are critical, and the project finishes on day 40.
+6. **Scenario rule:** at the start of each scenario (normal durations, 5-day weeks, no events), exactly 8 activities are critical, and the project finishes on working day 35. That leaves 5 working days of float before the day-40 contract date.
+7. **No loops:** the relationships must never form a cycle. An added relationship that would create one is refused with a message.
 
 ### Cost rules
 
 - **Crashing:** shortening an activity costs its crash rate × working days shortened.
-- **Change fee:** every edit (duration, relationship, lag, or start) costs a flat $250 (proposed). This represents coordination with subs and follows the team plan that every adjustment costs money.
-- **Lengthening** a duration costs only the change fee. Base cost is not refunded.
-- **General conditions:** $ per working day × actual project duration (working days).
-- **Liquidated damages:** $ per working day × working days past the contract date.
-- **Total cost** = sum of base costs + crash costs + change fees + event costs + general conditions + liquidated damages.
-- **Starting budget rule:** each scenario's contract budget is set so that the cost of the original schedule with no events and no edits is 95% of the budget. That leaves 5% contingency.
+- **Crash balance rule:** crash rates are set so that crashing one critical working day costs about 0.5% to 1.5% of the budget, after subtracting the general conditions it saves.
+- **Change fee:** every edit costs a flat $250 (proposed). Edits include duration, relationship type, lag, adding or removing a relationship, planned start, and work week. This represents coordination with subs and follows the team plan that every adjustment costs money.
+  - On the Planning screen, edits are free to try. When the player clicks Start, the game charges the fee once for each item that differs from the baseline (net changes). A Reset button returns to the baseline.
+  - While the clock runs, every edit is charged when it is applied.
+- **Lengthening** an activity saves money: it refunds 50% of the activity's crash rate per working day added (proposed), minus the change fee.
+- **Overtime premium:** $ per weekend day worked × weekend days worked.
+- **General conditions:** $ per weekday × weekdays from the project start to the actual finish.
+- **Liquidated damages:** $ per weekday × weekdays past the contract date.
+- **Total cost** = base costs + crash costs − lengthening refunds + change fees + overtime premiums + event costs + general conditions + liquidated damages.
+- **Starting budget rule:** each scenario's contract budget is set so that the cost of the baseline schedule (no events, no edits, finishing on working day 35) is 95% of the budget. That leaves 5% contingency.
+- All $ amounts are shown rounded to the nearest whole dollar.
 
 ### Subcontractor conflicts
 
-- A conflict happens when the player weakens a **hard** relationship and the successor actually starts earlier than the original hard logic allowed. Weakening means changing its type, cutting its lag, or removing it.
+- A conflict happens when the player weakens a **hard** relationship and the successor actually starts earlier than that relationship's **original rule** (its original type and lag) allows, measured against the predecessor's **current actual** dates. Weakening means changing its type, cutting its lag, or removing it. Crashing a predecessor legitimately lets its successor start sooner with no penalty.
 - The penalty is a delay added to the successor that equals the number of working days it started too early plus 2 working days (proposed).
 - Conflict delay is locked. That activity can't be crashed afterward, so the time can't be made up.
 - Soft relationships can be changed with no conflict penalty, only the change fee.
 
 ### Simulation clock
 
-- 1 working day = 2 real seconds (proposed). 8 weeks then take about 80 seconds plus pauses.
-- **Weekly pause:** after each week (every 5 working days), the clock pauses and a 15-second countdown asks "Any changes?" The player can edit during the countdown. The run resumes automatically at 0, or right away if the player clicks Resume.
+- The clock moves one whole day at a time. Each working day takes 2 real seconds (proposed), so 8 weeks take about 80 seconds plus pauses. Weekend days that aren't worked are skipped instantly.
+- Edits made while the clock runs take effect at the next day tick.
+- **Weekly pause:** at the end of each calendar week, the clock pauses and a 15-second countdown asks "Any changes?" The player can edit during the countdown. The run resumes automatically at 0, or right away if the player clicks Resume.
 - **Event pause:** an unforeseen event stops the clock until the player clicks Continue. The player can edit first.
 - The player can also edit while the clock runs. There are no other pauses.
 
 ### Random events
 
-At most one event per week (proposed). Events come from a **seeded** random number generator, so a given scenario + attempt + seed always gives the same events. That makes testing repeatable.
+There is one random roll at the end of each calendar week. The roll is mapped onto the table below in order, so the chances add up and "no event" happens the rest of the time (about 46.5% of weeks). That means at most one event per week. Events come from a **seeded** random number generator, so a given scenario + seed always gives the same events. That makes testing repeatable.
 
 | Event | Chance per week (proposed) | Effect (proposed) |
 |---|---|---|
 | Weather delay | 25% | +1 to 3 working days to one in-progress outdoor activity |
-| Material lead time | 15% | One unstarted activity can't start for 3 to 7 working days |
+| Material lead time | 15% | One unstarted activity's earliest start becomes today + 3 to 7 working days |
 | Trade damage / rework | 10% | +2 to 4 working days to one in-progress or just-finished activity, and +$1,000 to $5,000 |
 | Act of God | 3% | +5 working days to every in-progress activity, and +$10,000 |
-| Judgement Day | 0.5% | The attempt ends immediately with 0 points |
+| Judgement Day | 0.02% | The attempt ends immediately with 0 points. This is about once every 100 games, since a game is 48 weekly rolls. |
 
-Event delays are added to the affected activity's duration, and the CPM recalculates. The player can then crash or re-sequence to recover.
+- **No valid target:** if no activity qualifies for the event that was rolled, nothing happens that week.
+- **Attempt 2** uses the same seed as attempt 1, so the player faces the same events and can improve their strategy. Judgement Day never happens on attempt 2.
+- Event delays are added to the affected activity's duration, and the CPM recalculates. The player can then crash or re-sequence to recover.
 
 ### Scoring
 
 For each attempt:
-- **Days early** E = contract duration − actual finish (working days). Negative means late.
+- **Days early** E = weekdays (Monday to Friday) from the actual finish date to the contract date. Negative means late. A finish on a Saturday or Sunday counts as the Friday before it. Counting weekdays keeps the score fair when a player works weekends.
 - **Schedule points** = 50 + 5 × E, kept between 0 and 100.
 - **Budget variance** V = (budget − total cost) ÷ budget × 100 (percent). Negative means over budget.
 - **Budget points** = 50 + 5 × V, kept between 0 and 100 and rounded to the nearest whole point.
 - **Attempt score** = schedule points + budget points (0 to 200). Finishing exactly on time and exactly on budget scores 100.
 - **Scenario score** = the better of the player's 2 attempts.
 - **Final score** = sum of the 3 scenario scores (0 to 600).
+- All points are whole numbers.
 
 ### Scenarios
 
-Three scenarios of increasing difficulty, each 12 to 15 activities and 40 working days. Activity data (durations, costs, logic) is still to be written and checked so that each one has exactly 8 critical activities. Starter ideas:
+Three scenarios of increasing difficulty, each with 12 to 15 activities, a 40-weekday contract, and a baseline finish on working day 35. Activity data (durations, costs, logic) is still to be written. **Scenario 1 will be fully defined before any code is written**, and each scenario must pass the scenario rule (exactly 8 critical activities, finishing on day 35) and the crash balance rule. Starter ideas:
 
 1. **Retail tenant improvement** (easiest): demo, framing, MEP rough-in, inspections, drywall, ceilings, finishes, flooring, fixtures, punch list
 2. **Single-story CMU storage building:** site prep, footings, slab, CMU walls, roof joists, roofing, doors, electrical, paving, punch list
@@ -119,10 +134,11 @@ Three scenarios of increasing difficulty, each 12 to 15 activities and 40 workin
 
 ## Outputs
 
-- Gantt chart: one bar per activity, critical activities in red, float shown as a thin line after non-critical bars, relationship arrows, a "today" line during the run, and the contract date marked.
+- Gantt chart: one bar per activity, with critical activities in red **and** marked with a "CP" label and a bold outline, so they're readable without color. Also: float shown as a thin line after non-critical bars with its length in working days, relationship arrows, a "today" line during the run, weekend days shaded, and the contract date marked.
+- Current work week (5, 6, or 7 days) and weekend days worked so far.
 - Project finish: forecast and actual (working day and calendar date) vs. the contract date, with days early or late.
 - Cost: cost to date and forecast total cost ($) vs. the contract budget, with $ and % over or under.
-- Cost breakdown: base, crashing, change fees, events, general conditions, liquidated damages ($).
+- Cost breakdown: base, crashing, lengthening refunds, change fees, overtime, events, general conditions, liquidated damages ($, whole dollars).
 - Event log: each event with its week, what it hit, and its time (working days) and cost ($) impact.
 - Scores: schedule points, budget points, attempt score, best scenario score, and final score (out of 600).
 
@@ -132,8 +148,8 @@ Look: simple and clean, more polished than ThatPMGame. That means flat modern co
 
 1. **Home:** game title, Play, How to Play, and the 3 scenario cards with each one's best score so far.
 2. **How to Play:** short explanation of the goal, FS/SS/FF, lag, float, crashing, the events, and scoring.
-3. **Planning (before the run):** scenario name, contract date, and budget on top. Gantt chart in the middle. Below it an activity table with editable duration, relationship, lag, and planned start, with each change's cost shown before it's applied. A cost panel and a **Start** button.
-4. **Running:** the same layout with a day counter and a moving today line. Edits are still allowed. Two pop-ups:
+3. **Planning (before the run):** scenario name, contract date, and budget on top. Gantt chart in the middle. Below it an activity table with editable duration, relationship, lag, and planned start, plus Add and Remove relationship controls and a work-week selector (5, 6, or 7 days). A cost panel shows the fees that clicking Start will charge for net changes. **Reset** and **Start** buttons.
+4. **Running:** the same layout with a day counter and a moving today line. Edits are still allowed; each shows its cost and takes effect at the next day tick. The table layout stays fixed while the clock runs so rows don't jump. Two pop-ups:
    - Weekly pop-up: "Week N done. Any changes?" with a 15-second countdown and a Resume button
    - Event pop-up: what happened and its impact, with a Continue button
 5. **Results (after each attempt):** finish vs. contract, cost vs. budget with the breakdown, points, and the event log. Buttons: **Try Again** (if attempt 2 is left) or **Next Scenario**.
@@ -144,6 +160,8 @@ Look: simple and clean, more polished than ThatPMGame. That means flat modern co
 - **Web app:** a single `index.html` (HTML, CSS, and JavaScript in one file) hosted on GitHub Pages. No server, no login.
 - Scenario data is stored as JavaScript objects inside `index.html`.
 - Best scores are saved in the browser's localStorage, so they're lost if the player clears their browser data.
+- The CPM, cost, event, and scoring rules are separate JavaScript functions that can be called from the browser console for validation.
+- **Hidden test mode:** `index.html?seed=123&speed=fast` sets the random seed and runs the clock fast, so validation runs are quick and repeatable.
 - Repository files:
   - `index.html`: the game
   - `spec.md`: this spec
@@ -157,7 +175,7 @@ Look: simple and clean, more polished than ThatPMGame. That means flat modern co
 
 - User accounts, online leaderboards, and multiplayer
 - Assigning crews or resources, and resource leveling
-- Holidays and weekend work (5-day work weeks only)
+- Holidays (no holiday calendar; weekend work is in scope as the 6- and 7-day work week options)
 - Saving and resuming a scenario partway through
 - Phone layouts (laptop and desktop browsers only)
 - Sound and music
@@ -178,7 +196,27 @@ Look: simple and clean, more polished than ThatPMGame. That means flat modern co
 
 ## Design review
 
-*To be added in Part 1, Step 4: run the agent's design review, then list each suggestion and what the team decided.*
+The agent reviewed the spec on 2026-12-02 (no code written). The whole team decided each suggestion together. Every decision below has been applied to the sections above.
+
+| # | Suggestion | Decision |
+|---|---|---|
+| 1 | No scenario data exists yet. Fully define Scenario 1 before building. | **Accept.** Scenario 1 will be fully defined before any code. |
+| 2 | Outputs need calendar dates, but there's no calendar start date. | **Accept.** Each scenario has a fixed calendar contract start date; players move only individual activities' planned starts. |
+| 3 | Removing relationships was mentioned under conflicts but not allowed under Player edits. | **Change.** Players can add and remove relationships, too. Added relationships are soft, and loops are refused. |
+| 4 | The conflict check was ambiguous. | **Accept.** Check the original rule (type + lag) against the predecessor's current actual dates. |
+| 5 | Events with no valid target, and when lead time starts counting, weren't defined. | **Accept.** No valid target means no event that week. Lead time sets earliest start = today + N working days. |
+| 6 | How events are rolled wasn't defined. | **Accept.** One roll at the end of each week; no event about 46.5% of weeks. |
+| 7 | Judgement Day at 0.5% per week gives about a 21% chance of a zero attempt per game. | **Change.** About once every 100 games (0.02% per week). Still 0 points for that attempt. |
+| 8 | Zero-float baselines plus random delays (about 13.6 working days if all critical) may make the game unwinnable. | **Change.** Baselines finish 5 working days before the contract date. Players can also switch to 6- or 7-day work weeks at an overtime premium. Weekend work was removed from Out of scope, and scoring now counts weekdays. |
+| 9 | Schedule and budget points weren't tied together, so crashing could be always or never worth it. | **Accept.** Crashing one critical day costs about 0.5% to 1.5% of the budget, net of general conditions saved. Added as a property check. |
+| 10 | Fees on the Planning screen punished experimenting. | **Accept.** Planning edits are charged once per net change at Start, with a Reset button. Every edit is charged while running. |
+| 11 | Lengthening an activity had no benefit. | **Change.** Lengthening refunds 50% of the crash rate per working day added. |
+| 12 | Should attempt 2 have the same events, and could Judgement Day repeat? | **Accept (same events).** Attempt 2 repeats attempt 1's events, but Judgement Day never happens on attempt 2. |
+| 13 | Manual testing at 2 seconds per day with random events is slow. | **Accept.** Hidden `?seed=…&speed=fast` test mode, plus separate CPM, cost, event, and scoring functions. |
+| 14 | Partial days weren't defined. | **Accept.** The clock moves in whole days; edits apply at the next tick. |
+| 15 | Red-only critical bars are hard for color-blind players. | **Accept.** CP label and bold outline on critical bars; float shown in working days. |
+| 16 | Editing while the clock runs could make rows jump. | **Accept.** The table layout stays fixed while running. |
+| 17 | Rounding was defined only for budget points. | **Accept.** Whole dollars and whole points everywhere. |
 
 ## Validation plan
 
@@ -203,7 +241,7 @@ Run these cases with working-time values measured from day 0, as defined in the 
 
 2. **Cost total and attempt score**
    - **Inputs:** Contract duration 40 working days; budget $20,000; base cost $9,000; actual finish at working day 42; crash 2 working days at $300 per day; 2 edits at $250 each; event cost $1,200; general conditions $250 per working day; liquidated damages $400 per late working day.
-   - **Expected outputs:** Baseline cost is $9,000 + (40 × $250) = $19,000, or 95% of the budget. Attempt cost is $9,000 + $600 crashing + $500 change fees + $1,200 events + (42 × $250) general conditions + (2 × $400) liquidated damages = $22,600. The attempt is 2 working days late, so schedule points = 40. Budget variance = ($20,000 − $22,600) ÷ $20,000 × 100 = −13%; budget points clamp to 0. Attempt score = 40.
+   - **Expected outputs:** (5-day work weeks, so working days = weekdays.) Attempt cost is $9,000 + $600 crashing + $500 change fees + $1,200 events + (42 × $250) general conditions + (2 × $400) liquidated damages = $22,600. The attempt is 2 working days late, so schedule points = 40. Budget variance = ($20,000 − $22,600) ÷ $20,000 × 100 = −13%; budget points clamp to 0. Attempt score = 40.
    - **Source:** The Cost rules and Scoring sections in this spec; the arithmetic is independently checked by hand.
 
 3. **Seeded event repeatability**
@@ -216,9 +254,13 @@ Run these cases with working-time values measured from day 0, as defined in the 
 - For every activity, EF = ES + duration and total float = LS − ES. Forward-pass dates respect all predecessor constraints and the player-set planned start; backward-pass dates use the most restrictive successor constraint.
 - Check multiple predecessors, multiple successors, tied critical paths, a terminal activity with no successors, positive float, and a planned start later than the logic-driven start.
 - Check that schedule and budget points stay between 0 and 100, attempt scores between 0 and 200, and final scores between 0 and 600. Include exact on-time/on-budget scoring (100 points), and inputs that exercise both score caps.
-- Check zero late days produce no liquidated damages, lengthening does not refund base cost, and general conditions use actual project duration.
-- Exercise each event type with a controlled test draw, including its eligible target and allowed time/cost range. Confirm Judgement Day ends the attempt with 0 points.
+- Check zero late days produce no liquidated damages, lengthening refunds 50% of the crash rate per working day added, and general conditions use weekdays from start to actual finish.
+- Check a finish on a Saturday or Sunday scores as the Friday before it, and weekend days worked are charged the overtime premium.
+- Check Planning-screen fees are charged once per net change at Start, and Reset returns to the baseline with $0 in fees.
+- Check an added relationship that would create a loop is refused, and nothing changes.
+- Check the crash balance rule: crashing one critical working day costs 0.5% to 1.5% of the budget after the general conditions it saves.
+- Exercise each event type with a controlled test draw, including its eligible target and allowed time/cost range. Confirm an event with no eligible target does nothing. Confirm Judgement Day ends the attempt with 0 points and never happens on attempt 2, and attempt 2 otherwise repeats attempt 1's events.
 - Do not expect short test runs to match the event chance percentages exactly; a statistical frequency test needs a defined sample size and tolerance.
-- Once scenario data are written, verify each scenario has 12 to 15 activities, finishes on working day 40 before edits or events, and has exactly 8 critical activities.
+- Once scenario data are written, verify each scenario has 12 to 15 activities, finishes on working day 35 before edits or events, and has exactly 8 critical activities.
 
-**Open decision:** Define what happens when an event has no eligible target (for example, a weather delay when no outdoor activity is in progress). The exact seeded event list is also deferred until the random-number algorithm is selected.
+**Resolved in the design review:** an event with no eligible target does nothing that week (#5). **Still open:** the exact seeded event list is deferred until the random-number algorithm is selected.

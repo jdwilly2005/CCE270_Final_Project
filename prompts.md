@@ -83,3 +83,18 @@
 - Pulled from `origin/main`; it was already up to date. The CPM and cost/score expected values were independently hand-calculated.
 
 **Did it work:** The draft plan is in `spec.md`; formatting checks passed, and the CPM and cost/score examples were checked by hand, with the cost/score arithmetic also verified independently. The event behavior for weeks with no eligible target remains an open decision.
+
+## 2026-12-02 — Team design review decisions applied to spec.md
+
+**Who:** JD Wilson (the whole team decided together at JD's computer)
+
+**What they asked:** Walk the team through the 17 design review suggestions to mark each Accept, Change, or Reject, then update spec.md with the decisions.
+
+**What changed:**
+- Recorded the team's decisions: 12 Accept, 5 Change (#3 add/remove relationships, #7 Judgement Day about once per 100 games, #8 5 working days of baseline float plus optional 6- or 7-day work weeks with overtime, #11 lengthening refunds 50% of the crash rate per day), 0 Reject.
+- Updated spec.md: Inputs (calendar start date, overtime premium, weekday-based general conditions and liquidated damages, add/remove relationships, work week, whole days); Calculations (working-day calendar, day-35 baseline, no loops, crash balance rule, net planning fees, lengthening refund, overtime, conflict rule, clock ticks, weekly roll, no-target rule, attempt 2 events, weekday scoring, whole points); Scenarios; Outputs (CP label, weekend shading, whole dollars); Screens (Reset, work-week selector, fixed table); Platform (test mode, console-testable functions); Out of scope (weekend work now in scope).
+- Added the Design review section listing all 17 suggestions and decisions.
+- Updated Andrew's Validation plan where the decisions changed it: removed case 2's old 95% baseline line, added property checks for the new rules, set the scenario baseline to day 35, and marked the no-target question resolved.
+- Validation: no app code yet. Rechecked validation cases 1 (CPM passes) and 2 (cost and score) with the spec's formulas in a script. Both match the expected values.
+
+**Did it work:** Yes. spec.md now has every section the Part 1 rubric asks for. Still to do: Scenario 1's full data, and filling in the proposed values ($250 change fee, overtime premium, event odds).
