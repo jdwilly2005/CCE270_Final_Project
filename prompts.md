@@ -98,3 +98,18 @@
 - Validation: no app code yet. Rechecked validation cases 1 (CPM passes) and 2 (cost and score) with the spec's formulas in a script. Both match the expected values.
 
 **Did it work:** Yes. spec.md now has every section the Part 1 rubric asks for. Still to do: Scenario 1's full data, and filling in the proposed values ($250 change fee, overtime premium, event odds).
+
+## 2026-12-02 — Refine construction activities and event probabilities
+
+**Who:** Andrew Rice
+
+**What they asked:** Pull the latest spec, review the scenario activity names for real construction work, and revise event probabilities so a seeded random process can produce a realistic, location-sensitive number of events without a minimum or maximum.
+
+**What changed:**
+- Replaced the three high-level scenario idea lists with 14, 15, and 15 concrete construction work packages.
+- Added a randomly selected U.S. location per scenario, shared by both attempts, and a seeded Poisson event-count model that permits zero or multiple events per week.
+- Replaced fixed weekly percentages with source-based, location-specific occurrence methods where available. Cited NOAA/USACE and FEMA data, and documented that AGC supply-chain survey results and rework cost studies do not establish event counts per project-week.
+- Replaced Judgement Day with a catastrophic site-loss or evacuation event and updated the event validation case and design-review notes.
+- Pulled the latest changes from `origin/main` before editing. `git diff --check` passed; activity counts and the existing CPM and cost/scoring cases were reviewed.
+
+**Did it work:** The activity names now describe schedulable construction work, and the spec allows zero or multiple events per week. Exact location sampling details and empirical occurrence rates for material delays, rework, and catastrophic site loss remain unresolved because the available sources do not provide comparable project-week event counts.
