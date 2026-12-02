@@ -86,19 +86,45 @@ Working days only. The project starts at day 0. An activity with ES = 0 and a du
 
 ### Random events
 
-*Andrew Rice will write this section.*
+At most one event per week (proposed). Events come from a **seeded** random number generator, so a given scenario + attempt + seed always gives the same events. That makes testing repeatable.
+
+| Event | Chance per week (proposed) | Effect (proposed) |
+|---|---|---|
+| Weather delay | 25% | +1 to 3 working days to one in-progress outdoor activity |
+| Material lead time | 15% | One unstarted activity can't start for 3 to 7 working days |
+| Trade damage / rework | 10% | +2 to 4 working days to one in-progress or just-finished activity, and +$1,000 to $5,000 |
+| Act of God | 3% | +5 working days to every in-progress activity, and +$10,000 |
+| Judgement Day | 0.5% | The attempt ends immediately with 0 points |
+
+Event delays are added to the affected activity's duration, and the CPM recalculates. The player can then crash or re-sequence to recover.
 
 ### Scoring
 
-*Andrew Rice will write this section.*
+For each attempt:
+- **Days early** E = contract duration − actual finish (working days). Negative means late.
+- **Schedule points** = 50 + 5 × E, kept between 0 and 100.
+- **Budget variance** V = (budget − total cost) ÷ budget × 100 (percent). Negative means over budget.
+- **Budget points** = 50 + 5 × V, kept between 0 and 100 and rounded to the nearest whole point.
+- **Attempt score** = schedule points + budget points (0 to 200). Finishing exactly on time and exactly on budget scores 100.
+- **Scenario score** = the better of the player's 2 attempts.
+- **Final score** = sum of the 3 scenario scores (0 to 600).
 
 ### Scenarios
 
-*Andrew Rice will write this section.*
+Three scenarios of increasing difficulty, each 12 to 15 activities and 40 working days. Activity data (durations, costs, logic) is still to be written and checked so that each one has exactly 8 critical activities. Starter ideas:
+
+1. **Retail tenant improvement** (easiest): demo, framing, MEP rough-in, inspections, drywall, ceilings, finishes, flooring, fixtures, punch list
+2. **Single-story CMU storage building:** site prep, footings, slab, CMU walls, roof joists, roofing, doors, electrical, paving, punch list
+3. **Parking lot and site utilities** (hardest, mostly outdoor so more weather risk): survey, erosion control, excavation, storm drain, water line, base course, curb and gutter, paving, striping, landscaping
 
 ## Outputs
 
-*Andrew Rice will write this section.*
+- Gantt chart: one bar per activity, critical activities in red, float shown as a thin line after non-critical bars, relationship arrows, a "today" line during the run, and the contract date marked.
+- Project finish: forecast and actual (working day and calendar date) vs. the contract date, with days early or late.
+- Cost: cost to date and forecast total cost ($) vs. the contract budget, with $ and % over or under.
+- Cost breakdown: base, crashing, change fees, events, general conditions, liquidated damages ($).
+- Event log: each event with its week, what it hit, and its time (working days) and cost ($) impact.
+- Scores: schedule points, budget points, attempt score, best scenario score, and final score (out of 600).
 
 ## Screens
 

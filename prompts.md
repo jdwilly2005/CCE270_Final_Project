@@ -43,3 +43,16 @@
 - Pulled from `origin/main`; it was already up to date. `git diff --check` passed, and no concrete validation cases are currently defined in `spec.md`.
 
 **Did it work:** Yes. The supplied content is in place, existing headings were preserved, and the scoped diff passed validation. No concrete validation cases are currently defined in `spec.md`.
+
+## 2026-12-02 — Add Andrew Rice's spec.md sections
+
+**Who:** Andrew Rice
+
+**What they asked:** Pull the latest changes from GitHub, replace each Andrew Rice placeholder in `spec.md` with the supplied sections under the existing headings, add this prompt-log entry, commit with the requested message, and push to GitHub.
+
+**What changed:**
+- Replaced the placeholders under Random events, Scoring, Scenarios, and Outputs with the supplied text, keeping the existing headings and all other sections unchanged.
+- Added this prompt-log entry.
+- Pulled from `origin/main`; it was already up to date. `git diff --check` passed, and no concrete validation cases are currently defined in `spec.md`.
+
+**Did it work:** Yes. The supplied sections are in place, existing headings were preserved, and the scoped diff passed validation. No concrete validation cases are currently defined in `spec.md`.
