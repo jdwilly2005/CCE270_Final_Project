@@ -113,3 +113,16 @@
 - Pulled the latest changes from `origin/main` before editing. `git diff --check` passed; activity counts and the existing CPM and cost/scoring cases were reviewed.
 
 **Did it work:** The activity names now describe schedulable construction work, and the spec allows zero or multiple events per week. Exact location sampling details and empirical occurrence rates for material delays, rework, and catastrophic site loss remain unresolved because the available sources do not provide comparable project-week event counts.
+
+## 2026-12-02 — Expand scenarios by construction sector
+
+**Who:** Andrew Rice
+
+**What they asked:** Add residential, commercial, industrial, and heavy-civil options, with four project concepts per sector and three randomly selected activity sets per concept to reduce repetition.
+
+**What changed:**
+- Kept the existing three-project, two-attempt game and 600-point maximum. The player selects a sector, and the seeded game draw selects three distinct concept/activity-set combinations without replacement; the same concept may recur only with a different set, and cross-game repeats are allowed.
+- Added four project concepts for each of the four sectors, for 16 concepts total, and specified three unique, validated activity-set variants per concept, sampled from a larger compatible activity catalog.
+- Updated the scenario, input, screen, platform, design-review, and validation-plan requirements. Retained the existing activity lists as starter content, not completed variant data.
+
+**Did it work:** The spec now defines sector selection, repeat behavior, seeded draws, and validation constraints for all 48 combinations. The detailed catalogs and activity-set variants still need to be authored and validated.

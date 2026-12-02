@@ -2,10 +2,10 @@
 
 ## Purpose
 
-A browser game that teaches construction scheduling. The player manages a CPM schedule of 12 to 15 activities on an 8-week (40-working-day) project, reacts to random problems like weather and late materials, and tries to finish on or before the contract date and under the contract budget.
+A browser game that teaches construction scheduling. At the start of a game, the player selects a construction sector. The game draws three distinct project/activity-set combinations from that sector's library. For each project, the player manages a CPM schedule of 12 to 15 activities on an 8-week (40-working-day) project, reacts to random problems like weather and late materials, and tries to finish on or before the contract date and under the contract budget.
 
 - The player learns how relationships (FS, SS, FF), lags, the critical path, and crashing affect the finish date and the cost.
-- The player plays 3 scenarios, gets 2 attempts at each, and the final score is the sum of the best attempt in each scenario.
+- The player plays 3 randomly drawn projects, gets 2 attempts at each, and the final score is the sum of the best attempt for each project.
 
 ## Users
 
@@ -16,24 +16,32 @@ A browser game that teaches construction scheduling. The player manages a CPM sc
 
 ## Inputs
 
-**Scenario data (built into the game, one set per scenario):**
-- Project name and description
-- U.S. project location (city/county and state), selected randomly once per scenario from locations with weather and hazard data, then reused for both attempts. The scenario seed fixes the selected location.
-- Contract start date (calendar date, a Monday). The project start is fixed; the player cannot move it.
-- Contract duration: 40 weekdays (8 weeks, Monday to Friday). The contract date is the 40th weekday.
-- Contract budget ($)
-- General conditions cost ($ per weekday): site overhead that accrues every weekday the project is open
-- Overtime premium ($ per weekend day worked), used when the player picks a 6- or 7-day work week
-- Liquidated damages ($ per weekday late)
-- 12 to 15 activities, each with:
-  - ID and name
-  - Normal duration (working days) and minimum (crash) duration (working days)
-  - Base cost ($)
-  - Crash cost ($ per working day shortened)
-  - Outdoor flag (yes/no), used by weather events
-- Relationships, each with: predecessor, successor, type (FS, SS, or FF), lag (working days), and a **hard/soft** flag
-  - Hard = physical logic (you can't pour concrete before the forms are built)
-  - Soft = preferred sequence that the player can safely change
+**Scenario library and game setup (built into the game):**
+- The player selects one sector: residential, commercial, industrial, or heavy civil.
+- Each sector contains 4 project concepts. Each concept has a larger candidate activity catalog and exactly 3 distinct, validated activity-set variants. A variant is a constrained random subset of its concept's catalog, with 12 to 15 activities. The game randomly selects among the 3 variants using the game seed.
+- At the start of a game, uniformly draw 3 distinct concept-and-activity-set combinations without replacement from the selected sector's 12 combinations. A concept may appear more than once if a different activity-set variant is drawn; the exact same combination cannot repeat in that game. Combinations may repeat in later games.
+- Scenario selection is seeded and repeatable: the same sector and game seed produce the same 3 ordered combinations. Both attempts for a project reuse its selected concept, activity set, location, and event stream, subject to the existing attempt-2 catastrophic-event rule.
+- Derive separate deterministic random streams for project/set selection, project location, and event generation from the game seed so event draws cannot change which projects were selected.
+- The full library contains 4 sectors × 4 concepts per sector × 3 activity sets per concept = 48 concept-and-activity-set combinations.
+- The first project concept's complete data, including all 3 activity sets, will be fully defined before any code is written.
+- Each selected project has:
+  - Project name and description
+  - U.S. project location (city/county and state), selected randomly once per scenario from locations with weather and hazard data, then reused for both attempts. The scenario seed fixes the selected location.
+  - Contract start date (calendar date, a Monday). The project start is fixed; the player cannot move it.
+  - Contract duration: 40 weekdays (8 weeks, Monday to Friday). The contract date is the 40th weekday.
+  - Contract budget ($)
+  - General conditions cost ($ per weekday): site overhead that accrues every weekday the project is open
+  - Overtime premium ($ per weekend day worked), used when the player picks a 6- or 7-day work week
+  - Liquidated damages ($ per weekday late)
+  - 12 to 15 activities, each with:
+    - ID and name
+    - Normal duration (working days) and minimum (crash) duration (working days)
+    - Base cost ($)
+    - Crash cost ($ per working day shortened)
+    - Outdoor flag (yes/no), used by weather events
+  - Relationships, each with: predecessor, successor, type (FS, SS, or FF), lag (working days), and a **hard/soft** flag
+    - Hard = physical logic (you can't pour concrete before the forms are built)
+    - Soft = preferred sequence that the player can safely change
 
 **Player edits (before the run and while it runs):**
 - Activity duration (working days), between the minimum duration and the normal duration plus 5 working days (proposed)
@@ -131,15 +139,30 @@ For each attempt:
 - **Budget variance** V = (budget − total cost) ÷ budget × 100 (percent). Negative means over budget.
 - **Budget points** = 50 + 5 × V, kept between 0 and 100 and rounded to the nearest whole point.
 - **Attempt score** = schedule points + budget points (0 to 200). Finishing exactly on time and exactly on budget scores 100.
-- **Scenario score** = the better of the player's 2 attempts.
-- **Final score** = sum of the 3 scenario scores (0 to 600).
+- **Project score** = the better of the player's 2 attempts for that selected concept-and-activity-set combination.
+- **Final score** = sum of the 3 selected project scores (0 to 600).
 - All points are whole numbers.
 
 ### Scenarios
 
-Three scenarios of increasing difficulty, each with 12 to 15 activities, a 40-weekday contract, and a baseline finish on working day 35. Activity data (durations, costs, logic) is still to be written. **Scenario 1 will be fully defined before any code is written**, and each scenario must pass the scenario rule (exactly 8 critical activities, finishing on day 35) and the crash balance rule.
+The player chooses one of the following sectors. Each sector has four different project concepts, and each concept has three distinct activity-set variants drawn from a larger, concept-specific activity catalog:
 
-1. **Retail tenant improvement** (easiest):
+| Sector | Project concepts |
+|---|---|
+| Residential | New single-family home; townhouse row; low-rise apartment building; occupied-home addition and renovation |
+| Commercial | Retail tenant improvement; office tenant fit-out; restaurant build-out; outpatient medical clinic fit-out |
+| Industrial | Single-story CMU industrial storage building; distribution warehouse; light manufacturing facility; food-processing facility |
+| Heavy civil | Parking lot and site utilities; roadway widening; bridge replacement; water-main replacement |
+
+Each activity catalog must contain more than 15 compatible activities so constrained sampling can produce three different 12-to-15-activity sets. Each set is a complete, prevalidated scenario-data fixture with its own activity details and relationship graph; do not generate arbitrary unvalidated combinations during play. Use a recorded content-generation seed to make set creation repeatable, and the game seed to select among a concept's three sets and draw the three project combinations. Project combinations are drawn uniformly without replacement within a game, but the same concept may recur with a different set. Repeats between separate games are allowed.
+
+Each of the 48 activity-set fixtures must have a 40-weekday contract, a baseline finish on working day 35, exactly 8 critical activities, and satisfy the crash balance rule. Draw order does not imply increasing difficulty. The 3 selected projects each receive 2 attempts; the final score remains the sum of the best attempt for each selected project, out of 600.
+
+### Starter activity-list examples
+
+These existing lists are starter content for three project concepts, not final activity catalogs or the three validated variants. Expand each concept's catalog and author its three distinct activity sets before its data is considered complete.
+
+**Commercial — Retail tenant improvement:**
    1. Remove existing interior finishes and non-load-bearing partitions
    2. Lay out new partition locations
    3. Install metal-stud partition framing
@@ -154,7 +177,7 @@ Three scenarios of increasing difficulty, each with 12 to 15 activities, a 40-we
    12. Install doors, frames, and hardware
    13. Install lighting and plumbing fixtures
    14. Complete final inspections and correct punch-list items
-2. **Single-story CMU storage building:**
+**Industrial — Single-story CMU industrial storage building:**
    1. Survey and stake the building footprint
    2. Clear and grub the building pad
    3. Excavate footing trenches
@@ -170,7 +193,7 @@ Three scenarios of increasing difficulty, each with 12 to 15 activities, a 40-we
    13. Install electrical conduit, panelboards, and lighting
    14. Construct the asphalt access apron and parking area
    15. Complete final inspections and correct punch-list items
-3. **Parking lot and site utilities** (hardest, mostly outdoor so more weather risk):
+**Heavy civil — Parking lot and site utilities:**
    1. Survey and stake utility and paving limits
    2. Install erosion and sediment controls
    3. Clear and grub the site
@@ -196,28 +219,28 @@ Three scenarios of increasing difficulty, each with 12 to 15 activities, a 40-we
 - Cost: cost to date and forecast total cost ($) vs. the contract budget, with $ and % over or under.
 - Cost breakdown: base, crashing, lengthening refunds, change fees, overtime, events, general conditions, liquidated damages ($, whole dollars).
 - Event log: each event with its week, what it hit, and its time (working days) and cost ($) impact.
-- Scores: schedule points, budget points, attempt score, best scenario score, and final score (out of 600).
+- Scores: schedule points, budget points, attempt score, best project score, and final score (out of 600).
 
 ## Screens
 
 Look: simple and clean, more polished than ThatPMGame. That means flat modern colors, plenty of white space, a readable sans-serif font, and red for critical work only. No cluttered borders or bright yellow banners.
 
-1. **Home:** game title, Play, How to Play, and the 3 scenario cards with each one's best score so far.
+1. **Home:** game title, Play, How to Play, the 4 sector choices, and each sector's best score so far.
 2. **How to Play:** short explanation of the goal, FS/SS/FF, lag, float, crashing, the events, and scoring.
-3. **Planning (before the run):** scenario name, selected U.S. project location, contract date, and budget on top. Gantt chart in the middle. Below it an activity table with editable duration, relationship, lag, and planned start, plus Add and Remove relationship controls and a work-week selector (5, 6, or 7 days). A cost panel shows the fees that clicking Start will charge for net changes. **Reset** and **Start** buttons.
+3. **Planning (before the run):** selected sector, project concept, activity-set variant, selected U.S. project location, contract date, and budget on top. Gantt chart in the middle. Below it an activity table with editable duration, relationship, lag, and planned start, plus Add and Remove relationship controls and a work-week selector (5, 6, or 7 days). A cost panel shows the fees that clicking Start will charge for net changes. **Reset** and **Start** buttons.
 4. **Running:** the same layout with a day counter and a moving today line. Edits are still allowed; each shows its cost and takes effect at the next day tick. The table layout stays fixed while the clock runs so rows don't jump. Two pop-ups:
    - Weekly pop-up: "Week N done. Any changes?" with a 15-second countdown and a Resume button
    - Event pop-up: what happened and its impact, with a Continue button
-5. **Results (after each attempt):** finish vs. contract, cost vs. budget with the breakdown, points, and the event log. Buttons: **Try Again** (if attempt 2 is left) or **Next Scenario**.
-6. **Final Score:** the three scenario scores and the total out of 600, plus Play Again.
+5. **Results (after each attempt):** finish vs. contract, cost vs. budget with the breakdown, points, and the event log. Buttons: **Try Again** (if attempt 2 is left) or **Next Project** (to play the next drawn combination).
+6. **Final Score:** the three selected project scores and the total out of 600, plus Play Again.
 
 ## Platform and structure
 
 - **Web app:** a single `index.html` (HTML, CSS, and JavaScript in one file) hosted on GitHub Pages. No server, no login.
-- Scenario data is stored as JavaScript objects inside `index.html`.
+- Sector, concept, activity-catalog, and validated activity-set data are stored as JavaScript objects inside `index.html`.
 - Best scores are saved in the browser's localStorage, so they're lost if the player clears their browser data.
 - The CPM, cost, event, and scoring rules are separate JavaScript functions that can be called from the browser console for validation.
-- **Hidden test mode:** `index.html?seed=123&speed=fast` sets the random seed and runs the clock fast, so validation runs are quick and repeatable.
+- **Hidden test mode:** `index.html?seed=123&speed=fast` sets the game seed (including sector-specific project/set draws) and runs the clock fast, so validation runs are quick and repeatable.
 - Repository files:
   - `index.html`: the game
   - `spec.md`: this spec
@@ -242,7 +265,7 @@ Look: simple and clean, more polished than ThatPMGame. That means flat modern co
 | Area | Owner |
 |---|---|
 | Schedule engine: CPM math, relationships, lags, crashing, cost rules, subcontractor conflicts, clock | JD Wilson |
-| Random events, scoring, scenario data (3 scenarios) | Andrew Rice |
+| Random events, scoring, scenario data (4 sectors, 16 concepts, 48 activity-set variants) | Andrew Rice |
 | Screens, Gantt chart drawing, look and feel, How to Play text | Harrison Coy |
 | Validation cases and results | Everyone: each owner validates their own area |
 | README, screenshots, contribution report | Everyone |
@@ -252,11 +275,11 @@ Look: simple and clean, more polished than ThatPMGame. That means flat modern co
 
 ## Design review
 
-The agent reviewed the spec on 2026-12-02 (no code written). The whole team decided each suggestion together. Every decision below has been applied to the sections above.
+The agent reviewed the spec on 2026-12-02 (no code written). The whole team decided each suggestion together. Every decision below has been applied to the sections above, subject to the later scenario-library update.
 
 | # | Suggestion | Decision |
 |---|---|---|
-| 1 | No scenario data exists yet. Fully define Scenario 1 before building. | **Accept.** Scenario 1 will be fully defined before any code. |
+| 1 | No scenario data exists yet. Fully define the first project before building. | **Accept, updated by the scenario-library decision below.** The first project concept, including all 3 activity-set variants, will be fully defined before any code. |
 | 2 | Outputs need calendar dates, but there's no calendar start date. | **Accept.** Each scenario has a fixed calendar contract start date; players move only individual activities' planned starts. |
 | 3 | Removing relationships was mentioned under conflicts but not allowed under Player edits. | **Change.** Players can add and remove relationships, too. Added relationships are soft, and loops are refused. |
 | 4 | The conflict check was ambiguous. | **Accept.** Check the original rule (type + lag) against the predecessor's current actual dates. |
@@ -277,6 +300,10 @@ The agent reviewed the spec on 2026-12-02 (no code written). The whole team deci
 ### Subsequent event-design update
 
 On 2026-12-02, Andrew Rice requested a randomized U.S. location per scenario (shared by both attempts), location-sensitive event rates, and zero or more events with no weekly or per-attempt cap. This supersedes the single-roll and no-valid-target wording in suggestions 5 and 6, and the fixed Judgement Day probability in suggestion 7. A no-target event has no effect, but other valid events in that week may still occur. The game-ending event is now a real-world catastrophic site loss or evacuation, while the prior decision that it does not occur on attempt 2 is retained.
+
+### Subsequent sector and scenario-library update
+
+On 2026-12-02, Andrew Rice requested four construction sectors, four project concepts per sector, and three randomly selected activity-set variants per concept to reduce repetition. The game retains three project slots and two attempts per project. The player selects a sector; the game draws three distinct concept-and-set combinations without replacement. A concept may repeat in a game only with a different activity set. Both attempts reuse the selected activity set, and repeats across separate games are allowed. The 16 project concepts are named in the Scenarios section; each concept's larger activity catalog and three validated subsets remain to be authored.
 
 ## Validation plan
 
@@ -305,8 +332,8 @@ Run these cases with working-time values measured from day 0, as defined in the 
    - **Source:** The Cost rules and Scoring sections in this spec; the arithmetic is independently checked by hand.
 
 3. **Seeded event repeatability**
-   - **Inputs:** Use the same committed scenario-data fixture (record its ID with the test result), scenario seed 270, and no player edits. Run the scenario twice, then compare attempts 1 and 2.
-   - **Expected outputs:** Replaying the scenario seed produces the same U.S. location and ordered event records, including week, type, target, time impact, and cost impact. A valid run may have no events or multiple events in one week. Attempt 2 reuses the event stream except that the catastrophic site-loss or evacuation event is suppressed. Events with supported rates obey their source-backed rates and target eligibility; uncalibrated event types have no statistical frequency assertion.
+   - **Inputs:** Use the same committed sector and scenario-data fixtures (record their IDs with the test result), game seed 270, and no player edits. Run the same game twice, then compare each project's attempts 1 and 2.
+   - **Expected outputs:** Replaying the game seed in the same sector produces the same ordered 3 concept-and-activity-set combinations. The combinations are distinct within the game, though a concept may appear more than once with different sets. Each project's attempts reuse its selected activity set and U.S. location. Replaying each project's derived scenario seed produces the same ordered event records, including week, type, target, time impact, and cost impact. A valid run may have no events or multiple events in one week. Attempt 2 reuses the event stream except that the catastrophic site-loss or evacuation event is suppressed. Events with supported rates obey their source-backed rates and target eligibility; uncalibrated event types have no statistical frequency assertion.
    - **Source:** The Random events section and its linked NOAA, USACE, FEMA, AGC, and rework sources. For weather and natural hazards, compare simulated frequencies with the documented location/date rates over a sufficiently large seeded sample; material-delay and rework frequency tests remain pending comparable event-count data.
 
 ### Property checks and edge cases
@@ -322,5 +349,8 @@ Run these cases with working-time values measured from day 0, as defined in the 
 - Exercise each event type with a controlled test draw, including its eligible target and allowed time/cost range. Confirm an event with no eligible target does nothing. Confirm the catastrophic site-loss or evacuation event ends the attempt with 0 points and never happens on attempt 2.
 - Confirm seeded event generation can produce zero events and multiple events in a week, with no fixed weekly or per-attempt cap. Validate empirical frequencies over a documented large sample only for event types with supported rates; do not assign sample-frequency targets to uncalibrated event types.
 - Once scenario data are written, verify each scenario has 12 to 15 activities, finishes on working day 35 before edits or events, and has exactly 8 critical activities.
+- Verify the scenario library has 4 sectors, 4 distinct concepts per sector, and exactly 3 distinct activity-set variants per concept (48 combinations total). Each concept's candidate catalog has more than 15 compatible activities, and each variant contains 12 to 15 distinct activities sampled from that catalog.
+- Validate all 48 activity-set fixtures independently: each has a valid relationship graph with no loops, exactly 8 critical activities, a baseline finish on working day 35, a 40-weekday contract, and the required crash balance.
+- For a fixed sector and game seed, verify the same 3 ordered concept-and-set combinations are drawn. Confirm no exact combination repeats within a game, while repeated concepts with different sets are allowed. Confirm both attempts reuse the same selected set and that a new game may repeat earlier combinations.
 
 **Resolved in the design review:** an event with no eligible target does nothing that week (#5). **Still open:** the exact seeded event list is deferred until the random-number algorithm is selected.
