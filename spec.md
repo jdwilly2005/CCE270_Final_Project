@@ -182,9 +182,43 @@ Look: simple and clean, more polished than ThatPMGame. That means flat modern co
 
 ## Validation plan
 
-*To be added in Part 1, Step 5: at least 3 validation cases with exact inputs, expected outputs, and a trusted source for each, plus property checks and edge cases.*
+Run these cases with working-time values measured from day 0, as defined in the schedule engine. Independently hand-calculate the expected values before comparing them with the game.
 
-Ideas to start from:
-- The CPM forward and backward pass can be checked against a worked FS/SS/FF example with lags from a scheduling textbook or a class handout.
-- Scoring and cost totals can be checked by hand calculation.
-- Seeded random events make a run repeatable, so the same seed must always give the same events.
+### Validation cases
+
+1. **CPM forward and backward passes with mixed relationships**
+   - **Inputs:** Activities A (duration 4), B (3), C (5), D (2), and E (2), all in working days. No planned starts. Relationships: A to B (FS, lag 1); A to C (SS, lag 2); B to D (FF, lag 1); C to D (FS, lag 0). E has no relationships.
+   - **Expected outputs:**
+
+     | Activity | ES | EF | LS | LF | Total float |
+     |---|---:|---:|---:|---:|---:|
+     | A | 0 | 4 | 0 | 4 | 0 |
+     | B | 5 | 8 | 5 | 8 | 0 |
+     | C | 2 | 7 | 2 | 7 | 0 |
+     | D | 7 | 9 | 7 | 9 | 0 |
+     | E | 0 | 2 | 7 | 9 | 7 |
+
+     Project finish = working day 9. A, B, C, and D are critical.
+   - **Source:** U.S. GAO, *Schedule Assessment Guide* (GAO-12-120G), [official PDF](https://www.gao.gov/assets/gao-12-120g.pdf), for CPM forward/backward passes, float, and FS/SS/FF relationship meanings. The expected dates above are independently calculated from this spec's equations.
+
+2. **Cost total and attempt score**
+   - **Inputs:** Contract duration 40 working days; budget $20,000; base cost $9,000; actual finish at working day 42; crash 2 working days at $300 per day; 2 edits at $250 each; event cost $1,200; general conditions $250 per working day; liquidated damages $400 per late working day.
+   - **Expected outputs:** Baseline cost is $9,000 + (40 × $250) = $19,000, or 95% of the budget. Attempt cost is $9,000 + $600 crashing + $500 change fees + $1,200 events + (42 × $250) general conditions + (2 × $400) liquidated damages = $22,600. The attempt is 2 working days late, so schedule points = 40. Budget variance = ($20,000 − $22,600) ÷ $20,000 × 100 = −13%; budget points clamp to 0. Attempt score = 40.
+   - **Source:** The Cost rules and Scoring sections in this spec; the arithmetic is independently checked by hand.
+
+3. **Seeded event repeatability**
+   - **Inputs:** Use the same committed scenario-data fixture (record its ID with the test result), attempt 1, and seed 270. Run it twice with identical inputs and no player edits.
+   - **Expected outputs:** Both runs produce identical ordered event records, including each event's week, target, time impact, and cost impact. Each run has at most one event per week, and every event's target and impact obey the Random events rules. Do not require a particular event list until the random-number algorithm is specified.
+   - **Source:** The Random events section in this spec, which requires the same scenario, attempt, and seed to reproduce the same events.
+
+### Property checks and edge cases
+
+- For every activity, EF = ES + duration and total float = LS − ES. Forward-pass dates respect all predecessor constraints and the player-set planned start; backward-pass dates use the most restrictive successor constraint.
+- Check multiple predecessors, multiple successors, tied critical paths, a terminal activity with no successors, positive float, and a planned start later than the logic-driven start.
+- Check that schedule and budget points stay between 0 and 100, attempt scores between 0 and 200, and final scores between 0 and 600. Include exact on-time/on-budget scoring (100 points), and inputs that exercise both score caps.
+- Check zero late days produce no liquidated damages, lengthening does not refund base cost, and general conditions use actual project duration.
+- Exercise each event type with a controlled test draw, including its eligible target and allowed time/cost range. Confirm Judgement Day ends the attempt with 0 points.
+- Do not expect short test runs to match the event chance percentages exactly; a statistical frequency test needs a defined sample size and tolerance.
+- Once scenario data are written, verify each scenario has 12 to 15 activities, finishes on working day 40 before edits or events, and has exactly 8 critical activities.
+
+**Open decision:** Define what happens when an event has no eligible target (for example, a weather delay when no outdoor activity is in progress). The exact seeded event list is also deferred until the random-number algorithm is selected.

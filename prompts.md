@@ -69,3 +69,17 @@
 - No code exists yet, so there were no validation cases to run.
 
 **Did it work:** Yes. The review is ready for the team's decisions.
+
+## 2026-12-02 — Set up the validation plan
+
+**Who:** Andrew Rice
+
+**What they asked:** Pull the latest changes from GitHub and help work through a validation plan for `spec.md`.
+
+**What changed:**
+- Added three validation cases for mixed-relationship CPM calculations, hand-checked cost and scoring, and same-seed event repeatability.
+- Added property checks, edge cases, and open decisions. Cited the U.S. GAO *Schedule Assessment Guide* as the public CPM reference.
+- Kept a fixed seeded-event list deferred, as requested, until the random-number algorithm is chosen.
+- Pulled from `origin/main`; it was already up to date. The CPM and cost/score expected values were independently hand-calculated.
+
+**Did it work:** The draft plan is in `spec.md`; formatting checks passed, and the CPM and cost/score examples were checked by hand, with the cost/score arithmetic also verified independently. The event behavior for weeks with no eligible target remains an open decision.
