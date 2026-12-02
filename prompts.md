@@ -56,3 +56,16 @@
 - Pulled from `origin/main`; it was already up to date. `git diff --check` passed, and no concrete validation cases are currently defined in `spec.md`.
 
 **Did it work:** Yes. The supplied sections are in place, existing headings were preserved, and the scoped diff passed validation. No concrete validation cases are currently defined in `spec.md`.
+
+## 2026-12-02 — Check spec.md and run the design review
+
+**Who:** JD Wilson
+
+**What they asked:** Check spec.md on GitHub for what's still missing, then start the design review (Part 1, Step 4).
+
+**What changed:**
+- Pulled. spec.md now has every teammate's sections (commits from JD Wilson, Harrison Coy, and Andrew Rice). Still missing: the Design review and Validation plan sections, plus the scenario numbers (durations, costs, and logic for each scenario).
+- Reviewed the design without writing code. Wrote 17 suggestions in 4 groups (gaps and contradictions, game balance, validation, minor) to `Final Project/Project 3 Planning/design_review_suggestions.md`, outside the repo, for the team to decide on. spec.md was not changed. The Design review section is added after the team decides.
+- No code exists yet, so there were no validation cases to run.
+
+**Did it work:** Yes. The review is ready for the team's decisions.
