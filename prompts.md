@@ -435,3 +435,21 @@
 **Validation:** Through `qa.html`, the message appeared on refusal, was still shown after a clock tick with the updated range, and cleared after a valid edit. Spec case 1 (finish working day 9; E float 7 working days), case 2 ($22,600; 30 schedule points; 0 budget points) and case 3 (seed 270, first project, both attempts and a replay) matched, and the scenario-library validator passed all 48 sets.
 
 **Did it work:** Yes.
+
+## 2026-12-07 — Add the remaining run-time edits
+
+**Who:** JD Wilson
+
+**What they asked:** Let the player change relationship type and lag, add and remove relationships, set planned start, and change the work week while the clock runs or is paused, as spec.md requires.
+
+**What changed:**
+- `index.html`: the running screen now edits all of these. Each edit is queued, shows its cost, applies at the next day tick, and is charged $250 when applied. A list shows queued changes with a Cancel button. Refusals (locked work, loops, limits) appear beside the control.
+- `index.html`: a mid-run work-week change applies only to later days. `dateAtWorkingDay`, `countWeekendWorkdays` and `calculateCostAndScore` take an optional list of changes; their earlier inputs still work.
+- `index.html`: during a run, unstarted work is never scheduled before today. The Gantt contract marker now follows the work week (it sat at working day 40 on 6- and 7-day weeks). The running screen shows weekend days worked so far.
+- `qa.html`: added "Run run-time edit checks". `README.md`: noted run-time editing.
+
+**Choices where the spec is silent:** A relationship is locked once its successor has started. A new edit to the same item replaces the queued one, and re-entering the current value cancels it. Each calendar week gets one weekly review, even if weekend days are added after it. A day already paused on a weather event keeps the old work week.
+
+**Validation:** The 20 run-time edit checks passed. Hand-checked example: 5-day weeks through working day 7 (Tue, Mar 9, 2027), then 6-day weeks, finishes working day 35 on Sat, Apr 10 with 5 Saturdays worked ($2,500 overtime) and 30 weekdays ($30,000 general conditions); total $92,750, 186 points. Case 1 matched (finish working day 9; E float 7 working days), case 2 matched ($22,600; 30 attempt points), case 3 matched (seed 270, residential, all three projects, both attempts, and a replay). All 48 scenario sets and the weather-model check passed. With no edits, seed 270 runs in all four sectors matched the previous commit.
+
+**Did it work:** Yes.

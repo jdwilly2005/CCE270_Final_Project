@@ -717,6 +717,9 @@
     .event-log-list li { border-left: 2px solid #8da99a; color: var(--muted); font-size: 11px; padding-left: 9px; }
     .running-edit-note { color: var(--muted); font-size: 10px; }
     .running-edit-refused { display: block; margin-top: 4px; font-size: 11px; font-weight: 700; }
+    .running-table { min-width: 900px; table-layout: fixed; }
+    .running-table th { white-space: normal; }
+    .running-table .running-edit-note { display: block; }
 
     .pulse-dot { background: #6b9b7d; border-radius: 50%; height: 8px; width: 8px; }
     .run-samples { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; margin-top: 16px; }
@@ -1064,7 +1067,7 @@
       </div>
 
       <div class="stat-grid" style="margin-top: 14px">
-        <article class="card stat-card"><div class="stat-label">Current work week</div><div class="stat-value" id="running-workweek-display">5-day week</div><div class="stat-note">Weekend work and premium follow this setting</div></article>
+        <article class="card stat-card"><div class="stat-label">Current work week</div><div class="stat-value" id="running-workweek-display">5-day week</div><div class="stat-note" id="running-workweek-note">0 weekend days worked so far</div></article>
         <article class="card stat-card"><div class="stat-label">Finish forecast</div><div class="stat-value" id="running-finish-forecast">Not calculated</div><div class="stat-note">Compared with contract date</div></article>
         <article class="card stat-card"><div class="stat-label">Estimated total cost</div><div class="stat-value" id="running-cost-forecast">Not calculated</div><div class="stat-note">Includes events applied so far</div></article>
         <article class="card stat-card"><div class="stat-label">Contract date</div><div class="stat-value">Fri, Apr 23, 2027</div><div class="stat-note">40th weekday</div></article>
@@ -1083,10 +1086,11 @@
                 <div id="running-chart-rows" aria-live="polite"></div>
               </div>
             </div>
-            <p class="chart-caption">Completed work is locked. Duration edits apply at the next workday tick.</p>
+            <p class="chart-caption">Completed work is locked. Edits apply at the next workday tick.</p>
             <div class="table-wrap" style="margin-top: 14px">
-              <table>
-                <thead><tr><th>ID</th><th>Activity</th><th>Status</th><th>Remaining</th><th>Change</th></tr></thead>
+              <table class="running-table">
+                <colgroup><col style="width: 5%"><col style="width: 17%"><col style="width: 11%"><col style="width: 8%"><col style="width: 13%"><col style="width: 32%"><col style="width: 14%"></colgroup>
+                <thead><tr><th>ID</th><th>Activity</th><th>Status</th><th>Remaining<br>(working days)</th><th>New duration<br>(working days)</th><th>Relationships<br>(lag in working days)</th><th>Planned start<br>(working day)</th></tr></thead>
                 <tbody id="running-activities-body" aria-live="polite"></tbody>
               </table>
             </div>
@@ -1101,7 +1105,32 @@
             <hr class="side-divider">
             <div class="cost-line"><span>Estimated total cost</span><strong id="running-cost-sidebar">—</strong></div>
             <div class="cost-line" style="margin-top: 8px"><span>Forecast finish</span><strong id="running-finish-sidebar">—</strong></div>
-            <p class="running-edit-note" style="margin-bottom: 0; margin-top: 12px">While running, only activity durations can be changed. Schedule and relationship edits must be made before Start.</p>
+            <p class="running-edit-note" style="margin-bottom: 0; margin-top: 12px">Each edit costs a $250 change fee and applies at the next workday.</p>
+          </section>
+          <section class="card side-panel" id="run-edit-panel">
+            <h3>Work week</h3>
+            <div class="choice-row" aria-label="Work week during the run">
+              <label class="choice workweek-choice"><input type="radio" name="run-work-week" value="5">5 days</label>
+              <label class="choice workweek-choice"><input type="radio" name="run-work-week" value="6">6 days</label>
+              <label class="choice workweek-choice"><input type="radio" name="run-work-week" value="7">7 days</label>
+            </div>
+            <div id="run-workweek-note" role="status"></div>
+            <hr class="side-divider">
+            <h3>Add a relationship</h3>
+            <p class="small muted">New relationships are soft. Loops are refused.</p>
+            <div class="relationship-add">
+              <label>Predecessor<select class="edit-select" id="run-rel-predecessor"></select></label>
+              <label>Successor<select class="edit-select" id="run-rel-successor"></select></label>
+              <div class="inline-meta">
+                <label>Type<select class="edit-select" id="run-rel-type"><option>FS</option><option>SS</option><option>FF</option></select></label>
+                <label>Lag (working days)<input class="edit-input" id="run-rel-lag" type="number" min="0" step="1" value="0"></label>
+              </div>
+              <button class="button button-secondary button-small" id="run-add-relationship" type="button">＋ Add relationship</button>
+              <div id="run-add-note" role="status"></div>
+            </div>
+            <hr class="side-divider">
+            <h3>Queued changes</h3>
+            <ul class="event-log-list" id="run-queued-edits" aria-live="polite"></ul>
           </section>
           <section class="card side-panel">
             <h3>Event log</h3>
@@ -2122,15 +2151,32 @@
       return day >= 1 && day <= 5 || workWeekDays >= 6 && day === 6 || workWeekDays === 7 && day === 0;
     }
 
-    function dateAtWorkingDay(startDate, dayNumber, workWeekDays) {
+    // workWeekChanges lists mid-run changes as { afterWorkingDay, workWeekDays }, oldest first.
+    // A change governs only the days after afterWorkingDay, so earlier days keep their dates.
+    function workWeekForDay(dayNumber, workWeekDays, workWeekChanges = []) {
+      return workWeekChanges.reduce(
+        (week, change) => dayNumber > change.afterWorkingDay ? change.workWeekDays : week,
+        workWeekDays
+      );
+    }
+
+    function dateAtWorkingDay(startDate, dayNumber, workWeekDays, workWeekChanges = []) {
       const date = parseISODate(startDate);
       if (dayNumber === 0) return date;
       let completedDays = 0;
       while (completedDays < dayNumber) {
-        if (isWorkingDay(date, workWeekDays)) completedDays += 1;
+        if (isWorkingDay(date, workWeekForDay(completedDays + 1, workWeekDays, workWeekChanges))) completedDays += 1;
         if (completedDays < dayNumber) date.setUTCDate(date.getUTCDate() + 1);
       }
       return date;
+    }
+
+    function workingDaysThrough(startDate, endDate, workWeekDays, workWeekChanges = []) {
+      let count = 0;
+      for (let date = parseISODate(startDate); date <= endDate; date.setUTCDate(date.getUTCDate() + 1)) {
+        if (isWorkingDay(date, workWeekForDay(count + 1, workWeekDays, workWeekChanges))) count += 1;
+      }
+      return count;
     }
 
     function countWeekdaysInclusive(startDate, endDate) {
@@ -2151,12 +2197,13 @@
       return count * direction;
     }
 
-    function countWeekendWorkdays(startDate, endDate, workWeekDays) {
-      if (workWeekDays === 5) return 0;
+    function countWeekendWorkdays(startDate, endDate, workWeekDays, workWeekChanges = []) {
+      let workingDays = 0;
       let count = 0;
       for (let date = new Date(startDate); date <= endDate; date.setUTCDate(date.getUTCDate() + 1)) {
-        const day = date.getUTCDay();
-        if (day === 6 || workWeekDays === 7 && day === 0) count += 1;
+        if (!isWorkingDay(date, workWeekForDay(workingDays + 1, workWeekDays, workWeekChanges))) continue;
+        workingDays += 1;
+        if (!isWeekday(date)) count += 1;
       }
       return count;
     }
@@ -2182,9 +2229,15 @@
         throw new Error("Baseline finish must be a positive whole working day");
       }
       if (![5, 6, 7].includes(input.workWeekDays)) throw new Error("Work week must be 5, 6, or 7 days");
+      const workWeekChanges = input.workWeekChanges === undefined ? [] : input.workWeekChanges;
+      if (!Array.isArray(workWeekChanges) || !workWeekChanges.every((change) => change &&
+          Number.isInteger(change.afterWorkingDay) && change.afterWorkingDay >= 0 &&
+          [5, 6, 7].includes(change.workWeekDays))) {
+        throw new Error("Work-week changes must give a whole working day and a 5, 6, or 7 day week");
+      }
 
       const start = parseISODate(input.startDate);
-      const actualFinish = dateAtWorkingDay(input.startDate, input.actualFinishWorkingDay, input.workWeekDays);
+      const actualFinish = dateAtWorkingDay(input.startDate, input.actualFinishWorkingDay, input.workWeekDays, workWeekChanges);
       const contractDate = dateAtWorkingDay(input.startDate, input.contractWeekdays, 5);
       const baselineFinishDate = dateAtWorkingDay(input.startDate, input.baselineFinishWorkingDay, 5);
       let scoreFinish = actualFinish;
@@ -2196,7 +2249,7 @@
         ? scheduleImprovementDays
         : Math.min(0, daysEarly);
       const weekdaysElapsed = countWeekdaysInclusive(start, actualFinish);
-      const weekendDaysWorked = countWeekendWorkdays(start, actualFinish, input.workWeekDays);
+      const weekendDaysWorked = countWeekendWorkdays(start, actualFinish, input.workWeekDays, workWeekChanges);
       const generalConditions = weekdaysElapsed * (input.generalConditionsRate || 0);
       const liquidatedDamages = Math.max(0, -daysEarly) * (input.liquidatedDamagesRate || 0);
       const overtimeCost = weekendDaysWorked * (input.overtimePremiumRate || 0);
@@ -2232,7 +2285,13 @@
     function renderChartRows(containerId, activities, schedule, isRunning, projectFinish, todayDay = 0) {
       const container = getRequiredElement(containerId);
       container.replaceChildren();
-      const scaleDays = Math.max(40, Math.ceil(projectFinish / 10) * 10);
+      // The contract date is fixed on the calendar, so its working-day number follows the work week.
+      const calendar = getPlanCalendar();
+      const startDate = activeProject.project.startDateISO;
+      const contractDay = workingDaysThrough(
+        startDate, dateAtWorkingDay(startDate, 40, 5), calendar.workWeekDays, calendar.workWeekChanges
+      );
+      const scaleDays = Math.max(40, Math.ceil(Math.max(projectFinish, contractDay) / 10) * 10);
       const axisLabels = container.closest(".chart-inner").querySelector(".axis-label");
       axisLabels.replaceChildren();
       [1, ...Array.from({ length: scaleDays / 10 }, (_value, index) => (index + 1) * 10)].forEach((day) => {
@@ -2294,7 +2353,7 @@
 
         const contractMarker = document.createElement("span");
         contractMarker.className = "contract-marker";
-        contractMarker.style.left = `${40 / scaleDays * 100}%`;
+        contractMarker.style.left = `${contractDay / scaleDays * 100}%`;
         if (index === 0) {
           const markerLabel = document.createElement("span");
           markerLabel.className = "marker-label";
@@ -2385,7 +2444,7 @@
         contractWeekdays: 40,
         baselineFinishWorkingDay: project.baselineFinishWorkingDay,
         actualFinishWorkingDay: calculation.projectFinish,
-        workWeekDays: currentPlan.workWeekDays
+        ...getPlanCalendar()
       });
       return { ...score, baseCost, crashCost, lengtheningRefund, changeFees, eventCost: 0 };
     }
@@ -2408,11 +2467,27 @@
       return "not-started";
     }
 
-    function runCalculation() {
-      return calculateCPM(currentPlan.activities.map((activity) => ({
+    // The calendar the current attempt has actually followed.
+    function getRunCalendar() {
+      return { workWeekDays: runState.planAtStart.workWeekDays, workWeekChanges: runState.workWeekChanges };
+    }
+
+    function getPlanCalendar() {
+      const latest = runState && runState.workWeekChanges.length
+        ? runState.workWeekChanges[runState.workWeekChanges.length - 1].workWeekDays
+        : runState?.planAtStart.workWeekDays;
+      return currentPlan.workWeekDays === latest
+        ? getRunCalendar()
+        : { workWeekDays: currentPlan.workWeekDays, workWeekChanges: [] };
+    }
+
+    function runCalculation(plan = currentPlan) {
+      // During a run, work that has not started cannot be scheduled before today.
+      const today = runState ? runState.clockDay : 0;
+      return calculateCPM(plan.activities.map((activity) => ({
         ...activity,
-        plannedStart: activity.plannedStartDay === null ? 0 : activity.plannedStartDay - 1
-      })), currentPlan.relationships, runState ? runState.actuals : {});
+        plannedStart: Math.max(today, activity.plannedStartDay === null ? 0 : activity.plannedStartDay - 1)
+      })), plan.relationships, runState ? runState.actuals : {});
     }
 
     function synchronizeRunActuals() {
@@ -2452,7 +2527,7 @@
         contractWeekdays: 40,
         baselineFinishWorkingDay: project.baselineFinishWorkingDay,
         actualFinishWorkingDay: Math.max(1, calculation.projectFinish),
-        workWeekDays: currentPlan.workWeekDays
+        ...getRunCalendar()
       });
       return {
         ...estimate,
@@ -2489,62 +2564,193 @@
       };
     }
 
-    function renderRunningActivities() {
-      const body = getRequiredElement("running-activities-body");
-      body.replaceChildren();
-      if (!runState) return;
+    // Rebuild a cell only when its content changes, so a clock tick does not close an open
+    // menu or drop a half-typed value.
+    function updateContent(element, model, build) {
+      const signature = JSON.stringify(model);
+      if (element.dataset.signature === signature) return;
+      element.dataset.signature = signature;
+      element.replaceChildren(...build());
+    }
 
-      currentPlan.activities.forEach((activity) => {
+    function makeElement(tag, className, text) {
+      const element = document.createElement(tag);
+      if (className) element.className = className;
+      if (text !== undefined) element.textContent = text;
+      return element;
+    }
+
+    function getRefusal(slot) {
+      return runState.refusal && runState.refusal.slot === slot ? runState.refusal.message : "";
+    }
+
+    function makeRefusal(message) {
+      return makeElement("span", "running-edit-refused", `Not changed. ${message}`);
+    }
+
+    function makeQueuedNote(edit) {
+      return makeElement("span", "running-edit-note", `Queued · ${describeRunEditCost(edit)}`);
+    }
+
+    function buildRunningRows() {
+      const body = getRequiredElement("running-activities-body");
+      runState.rows = new Map(currentPlan.activities.map((activity) => {
         const row = document.createElement("tr");
-        const result = currentSchedule.get(activity.id);
-        const status = getRunActivityStatus(activity.id);
         addCell(row, activity.id);
         addCell(row, activity.name);
-        const statusCell = document.createElement("td");
-        const statusTag = document.createElement("span");
-        statusTag.className = status === "complete" ? "tag tag-green" : status === "in-progress" ? "tag tag-gold" : "tag";
-        statusTag.textContent = status === "complete" ? "Complete" : status === "in-progress" ? "In progress" : "Not started";
-        statusCell.append(statusTag);
-        row.append(statusCell);
+        for (let index = 0; index < 5; index += 1) row.append(document.createElement("td"));
+        return [activity.id, row];
+      }));
+      body.replaceChildren(...runState.rows.values());
+      ["run-rel-predecessor", "run-rel-successor"].forEach((id) => {
+        getRequiredElement(id).replaceChildren(...currentPlan.activities.map((activity) => {
+          const option = makeElement("option", "", activity.id);
+          option.value = activity.id;
+          return option;
+        }));
+      });
+    }
+
+    function renderRunningActivities() {
+      if (!runState) return;
+      if (!runState.rows) buildRunningRows();
+      const closed = runState.status === "complete";
+      const pending = new Map(runState.pendingEdits.map((edit) => [getRunEditKey(edit), edit]));
+
+      currentPlan.activities.forEach((activity) => {
+        const [, , statusCell, remainingCell, durationCell, relationshipCell, startCell] = runState.rows.get(activity.id).cells;
+        const result = currentSchedule.get(activity.id);
+        const status = getRunActivityStatus(activity.id);
+        updateContent(statusCell, status, () => [makeElement(
+          "span",
+          status === "complete" ? "tag tag-green" : status === "in-progress" ? "tag tag-gold" : "tag",
+          status === "complete" ? "Complete" : status === "in-progress" ? "In progress" : "Not started"
+        )]);
 
         const actual = runState.actuals[activity.id];
         const elapsed = actual ? Math.max(0, runState.clockDay - actual.ES) : 0;
         const remaining = actual && !actual.finished ? Math.max(1, result.EF - runState.clockDay) : activity.duration;
-        const durationCell = document.createElement("td");
-        durationCell.textContent = status === "complete" ? "0 days" : `${remaining} days`;
-        row.append(durationCell);
+        remainingCell.textContent = status === "complete" ? "0 days" : `${remaining} days`;
 
-        const changeCell = document.createElement("td");
-        if (status === "complete") {
-          changeCell.textContent = "Locked";
-        } else {
-          const queued = runState.pendingEdits.filter((edit) => edit.activityId === activity.id).slice(-1)[0];
-          const limits = getRunDurationLimits(activity, status, elapsed);
+        const queuedDuration = pending.get(`duration:${activity.id}`);
+        const limits = status === "complete" ? null : getRunDurationLimits(activity, status, elapsed);
+        const durationValue = queuedDuration ? queuedDuration.value : status === "in-progress" ? remaining : activity.duration;
+        const durationRefusal = getRefusal(`duration:${activity.id}`);
+        updateContent(durationCell, [status, limits, durationValue, queuedDuration, durationRefusal, closed], () => {
+          if (status === "complete") return [makeElement("span", "", "Locked")];
           const input = createEditInput({
-            value: queued ? queued.value : status === "in-progress" ? remaining : activity.duration,
+            value: durationValue,
             min: limits.minimum,
             max: limits.maximum,
             label: `${activity.id} ${status === "in-progress" ? "remaining" : "total"} duration in working days`,
-            dataset: { runDuration: activity.id, runStatus: status }
+            dataset: { runField: "duration", activityId: activity.id }
           });
-          input.disabled = runState.status === "complete";
-          changeCell.append(input);
-          if (queued) {
-            const note = document.createElement("span");
-            note.className = "running-edit-note";
-            note.textContent = "Queued";
-            changeCell.append(note);
-          }
-          // Kept in runState so the message survives the re-render on every clock tick.
-          if (runState.refusedEditId === activity.id) {
-            const refusal = document.createElement("span");
-            refusal.className = "running-edit-refused";
-            refusal.textContent = `Not changed. Enter a whole number from ${limits.minimum} to ${limits.maximum} working days.`;
-            changeCell.append(refusal);
-          }
-        }
-        row.append(changeCell);
-        body.append(row);
+          input.disabled = closed;
+          const content = [input];
+          if (queuedDuration) content.push(makeQueuedNote(queuedDuration));
+          if (durationRefusal) content.push(makeRefusal(durationRefusal));
+          return content;
+        });
+
+        const links = currentPlan.relationships.filter((item) => item.successor === activity.id).map((item) => {
+          const pair = relationshipKey(item);
+          return {
+            item,
+            type: pending.get(`type:${pair}`),
+            lag: pending.get(`lag:${pair}`),
+            removal: pending.get(`remove:${pair}`),
+            refusal: getRefusal(`link:${pair}`)
+          };
+        });
+        updateContent(relationshipCell, [status, links, closed], () => {
+          if (!links.length) return [makeElement("span", "", "No predecessors")];
+          return links.map(({ item, type, lag, removal, refusal }) => {
+            const editor = makeElement("div", "relationship-editor");
+            const route = `${item.predecessor} → ${item.successor} · ${item.strength.toLowerCase()}`;
+            if (status !== "not-started") {
+              editor.append(makeElement("span", "relationship-route", `${route} · ${item.type} · lag ${item.lag} days · locked`));
+              return editor;
+            }
+            const dataset = { predecessor: item.predecessor, successor: item.successor };
+            const typeSelect = makeElement("select", "edit-select");
+            typeSelect.setAttribute("aria-label", `${item.predecessor} to ${item.successor} relationship type`);
+            Object.assign(typeSelect.dataset, { runField: "type", ...dataset });
+            ["FS", "SS", "FF"].forEach((value) => typeSelect.append(makeElement("option", "", value)));
+            typeSelect.value = type ? type.value : item.type;
+            const lagInput = createEditInput({
+              value: lag ? lag.value : item.lag,
+              min: 0,
+              label: `${item.predecessor} to ${item.successor} lag in working days`,
+              dataset: { runField: "lag", ...dataset }
+            });
+            const remove = makeElement("button", "relationship-remove", "Remove");
+            remove.type = "button";
+            remove.setAttribute("aria-label", `Remove relationship ${item.predecessor} to ${item.successor}`);
+            Object.assign(remove.dataset, { runRemove: "true", ...dataset });
+            [typeSelect, lagInput, remove].forEach((control) => { control.disabled = closed || Boolean(removal); });
+            editor.append(
+              makeElement("span", "relationship-route", route), typeSelect, lagInput,
+              makeElement("span", "relationship-route", "days lag"), remove
+            );
+            [type, lag, removal].filter(Boolean).forEach((edit) => editor.append(makeQueuedNote(edit)));
+            if (refusal) editor.append(makeRefusal(refusal));
+            return editor;
+          });
+        });
+
+        const queuedStart = pending.get(`start:${activity.id}`);
+        const startRefusal = getRefusal(`start:${activity.id}`);
+        const startWindow = status === "not-started" ? getPlannedStartWindow(currentPlan, activity.id) : null;
+        const startValue = queuedStart ? queuedStart.value ?? "" : activity.plannedStartDay ?? "";
+        updateContent(startCell, [status, startWindow, startValue, queuedStart, startRefusal, closed], () => {
+          if (status === "complete") return [makeElement("span", "", "Locked")];
+          if (status === "in-progress") return [makeElement("span", "", `Started day ${actual.ES + 1}`)];
+          const input = createEditInput({
+            value: startValue,
+            min: startWindow.earliest,
+            max: startWindow.latest,
+            placeholder: `Day ${result.ES + 1}`,
+            label: `${activity.id} planned start working day`,
+            dataset: { runField: "start", activityId: activity.id }
+          });
+          input.disabled = closed;
+          const content = [input, makeElement("span", "running-edit-note", `Day ${startWindow.earliest} to ${startWindow.latest}`)];
+          if (queuedStart) content.push(makeQueuedNote(queuedStart));
+          if (startRefusal) content.push(makeRefusal(startRefusal));
+          return content;
+        });
+      });
+      renderRunSideControls(pending, closed);
+    }
+
+    function renderRunSideControls(pending, closed) {
+      const week = pending.get("workweek");
+      const selectedWeek = week ? week.value : currentPlan.workWeekDays;
+      document.querySelectorAll("[name='run-work-week']").forEach((radio) => {
+        radio.checked = Number(radio.value) === selectedWeek;
+        radio.disabled = closed;
+        radio.closest(".workweek-choice").classList.toggle("selected", radio.checked);
+      });
+      const weekRefusal = getRefusal("workweek");
+      updateContent(getRequiredElement("run-workweek-note"), [week, weekRefusal], () => [
+        ...(week ? [makeQueuedNote(week)] : []),
+        ...(weekRefusal ? [makeRefusal(weekRefusal)] : [])
+      ]);
+      ["run-rel-predecessor", "run-rel-successor", "run-rel-type", "run-rel-lag", "run-add-relationship"]
+        .forEach((id) => { getRequiredElement(id).disabled = closed; });
+      const addRefusal = getRefusal("add");
+      updateContent(getRequiredElement("run-add-note"), addRefusal, () => addRefusal ? [makeRefusal(addRefusal)] : []);
+
+      updateContent(getRequiredElement("run-queued-edits"), [runState.pendingEdits, closed], () => {
+        if (!runState.pendingEdits.length || closed) return [makeElement("li", "", "No changes queued.")];
+        return runState.pendingEdits.map((edit) => {
+          const item = makeElement("li", "", `${describeRunEdit(edit)} · ${describeRunEditCost(edit)} `);
+          const cancel = makeElement("button", "relationship-remove", "Cancel");
+          cancel.type = "button";
+          cancel.dataset.cancelEdit = getRunEditKey(edit);
+          item.append(cancel);
+          return item;
+        });
       });
     }
 
@@ -2560,6 +2766,10 @@
         getRequiredElement("running-screen-tag").textContent = "Run ready";
         pauseButton.disabled = true;
         getRequiredElement("running-activities-body").replaceChildren();
+        getRequiredElement("run-queued-edits").replaceChildren();
+        delete getRequiredElement("run-queued-edits").dataset.signature;
+        document.querySelectorAll("#run-edit-panel input, #run-edit-panel select, #run-edit-panel button")
+          .forEach((control) => { control.disabled = true; });
         renderEventLog("running-event-log", []);
         return;
       }
@@ -2570,14 +2780,21 @@
       getRequiredElement("running-screen-tag").textContent =
         runState.status === "complete" ? "Attempt complete" : "Live run";
 
+      const calendar = getRunCalendar();
       const date = dateAtWorkingDay(
         activeProject.project.startDateISO,
         Math.max(1, runState.clockDay),
-        currentPlan.workWeekDays
+        calendar.workWeekDays,
+        calendar.workWeekChanges
       );
+      const weekendDaysWorked = runState.clockDay
+        ? countWeekendWorkdays(parseISODate(activeProject.project.startDateISO), date, calendar.workWeekDays, calendar.workWeekChanges)
+        : 0;
+      getRequiredElement("running-workweek-note").textContent =
+        `${weekendDaysWorked} weekend ${weekendDaysWorked === 1 ? "day" : "days"} worked so far · ${activeProject.project.overtimePremium}`;
       const queuedEdits = runState.pendingEdits.length;
       const queuedMessage = queuedEdits
-        ? `${queuedEdits} duration ${queuedEdits === 1 ? "edit is" : "edits are"} queued for the next workday. `
+        ? `${queuedEdits} ${queuedEdits === 1 ? "edit is" : "edits are"} queued for the next workday. `
         : "";
       counter.textContent = `Workday ${runState.clockDay}`;
       if (runState.status === "running") {
@@ -2621,57 +2838,238 @@
         getRequiredElement("new-rel-lag")
       ].forEach((control) => { control.disabled = locked; });
       getRequiredElement("activity-set-select").disabled = true;
-      document.querySelectorAll(".workweek-choice input, #planning-activities-body input, #planning-activities-body select, #planning-activities-body button")
+      document.querySelectorAll("#planning .workweek-choice input, #planning-activities-body input, #planning-activities-body select, #planning-activities-body button")
         .forEach((control) => { control.disabled = locked; });
     }
 
-    function queueRunEdit(input) {
+    // A run edit is { kind, value } plus activityId (duration, start) or predecessor and successor.
+    function getRunEditKey(edit) {
+      if (edit.kind === "workweek") return "workweek";
+      if (edit.activityId) return `${edit.kind}:${edit.activityId}`;
+      return `${edit.kind}:${relationshipKey(edit)}`;
+    }
+
+    function getRunEditSlot(edit) {
+      if (edit.kind === "add" || edit.kind === "workweek") return edit.kind;
+      if (edit.activityId) return getRunEditKey(edit);
+      return `link:${relationshipKey(edit)}`;
+    }
+
+    function findActivity(plan, id) {
+      const activity = plan.activities.find((item) => item.id === id);
+      if (!activity) throw new Error(`Unknown activity: ${id}`);
+      return activity;
+    }
+
+    function findRelationship(plan, edit) {
+      return plan.relationships.find((item) => relationshipKey(item) === relationshipKey(edit));
+    }
+
+    function getElapsedDays(activityId) {
+      const actual = runState.actuals[activityId];
+      return actual ? Math.max(0, runState.clockDay - actual.ES) : 0;
+    }
+
+    // Working days (1-based) a not-started activity's planned start may take: no earlier than
+    // logic or today allows, and no later than its float allows.
+    function getPlannedStartWindow(plan, activityId) {
+      const unconstrained = {
+        ...plan,
+        activities: plan.activities.map((item) => item.id === activityId ? { ...item, plannedStartDay: null } : item)
+      };
+      const result = runCalculation(unconstrained).activities.find((item) => item.id === activityId);
+      return { earliest: result.ES + 1, latest: Math.max(result.ES, result.LS) + 1 };
+    }
+
+    // Returns why the edit cannot be made to this plan right now, or "" if it can.
+    function getRunEditError(plan, edit) {
+      if (edit.kind === "workweek") {
+        return [5, 6, 7].includes(edit.value) ? "" : "The work week must be 5, 6, or 7 days.";
+      }
+      if (edit.kind === "duration") {
+        const status = getRunActivityStatus(edit.activityId);
+        if (status === "complete") return `${edit.activityId} is finished and locked.`;
+        const { minimum, maximum } = getRunDurationLimits(findActivity(plan, edit.activityId), status, getElapsedDays(edit.activityId));
+        return Number.isInteger(edit.value) && edit.value >= minimum && edit.value <= maximum
+          ? ""
+          : `Enter a whole number from ${minimum} to ${maximum} working days.`;
+      }
+      if (edit.kind === "start") {
+        const status = getRunActivityStatus(edit.activityId);
+        if (status === "complete") return `${edit.activityId} is finished and locked.`;
+        if (status === "in-progress") return `${edit.activityId} has started; only its remaining duration can change.`;
+        if (edit.value === null) return "";
+        const { earliest, latest } = getPlannedStartWindow(plan, edit.activityId);
+        return Number.isInteger(edit.value) && edit.value >= earliest && edit.value <= latest
+          ? ""
+          : `Planned start must be from working day ${earliest} to ${latest}.`;
+      }
+
+      const successorStatus = getRunActivityStatus(edit.successor);
+      if (successorStatus !== "not-started") {
+        return `${edit.successor} has ${successorStatus === "complete" ? "finished" : "started"}, so its predecessor links are locked.`;
+      }
+      const existing = findRelationship(plan, edit);
+      if (edit.kind === "add") {
+        if (edit.predecessor === edit.successor) return "An activity cannot depend on itself.";
+        if (existing) return "That predecessor-successor relationship already exists.";
+      } else if (!existing) {
+        return "That relationship no longer exists.";
+      }
+      const lag = edit.kind === "add" ? edit.lag : edit.kind === "lag" ? edit.value : 0;
+      if (!Number.isInteger(lag) || lag < 0) return "Lag must be a whole number of 0 or more working days.";
+      const type = edit.kind === "add" ? edit.type : edit.kind === "type" ? edit.value : "FS";
+      if (!["FS", "SS", "FF"].includes(type)) return "The relationship type must be FS, SS, or FF.";
+      if (edit.kind === "add") {
+        const next = clonePlan(plan);
+        applyRunEditToPlan(next, edit);
+        try {
+          runCalculation(next);
+        } catch (error) {
+          if (!/cycle/.test(error.message)) throw error;
+          return `${edit.predecessor} → ${edit.successor} would create a loop.`;
+        }
+      }
+      return "";
+    }
+
+    function isRunEditUnchanged(plan, edit) {
+      if (edit.kind === "workweek") return edit.value === plan.workWeekDays;
+      if (edit.kind === "start") return edit.value === findActivity(plan, edit.activityId).plannedStartDay;
+      if (edit.kind === "duration") {
+        const elapsed = getRunActivityStatus(edit.activityId) === "in-progress" ? getElapsedDays(edit.activityId) : 0;
+        return edit.value === findActivity(plan, edit.activityId).duration - elapsed;
+      }
+      if (edit.kind === "type" || edit.kind === "lag") return findRelationship(plan, edit)?.[edit.kind] === edit.value;
+      return false;
+    }
+
+    // Changes the plan and returns the crash cost or lengthening refund the change carries.
+    function applyRunEditToPlan(plan, edit) {
+      const cost = { crashCost: 0, lengtheningRefund: 0 };
+      if (edit.kind === "workweek") {
+        plan.workWeekDays = edit.value;
+      } else if (edit.kind === "start") {
+        findActivity(plan, edit.activityId).plannedStartDay = edit.value;
+      } else if (edit.kind === "duration") {
+        const activity = findActivity(plan, edit.activityId);
+        const elapsed = getRunActivityStatus(activity.id) === "in-progress" ? getElapsedDays(activity.id) : 0;
+        const difference = elapsed + edit.value - activity.duration;
+        if (difference < 0) cost.crashCost = -difference * activity.crashCostPerDay;
+        if (difference > 0) cost.lengtheningRefund = difference * activity.crashCostPerDay * 0.5;
+        activity.duration = elapsed + edit.value;
+      } else if (edit.kind === "add") {
+        const { predecessor, successor, type, lag } = edit;
+        plan.relationships.push({ predecessor, successor, type, lag, strength: "Soft" });
+      } else if (edit.kind === "remove") {
+        plan.relationships = plan.relationships.filter((item) => relationshipKey(item) !== relationshipKey(edit));
+      } else {
+        const relationship = findRelationship(plan, edit);
+        if (relationship) relationship[edit.kind] = edit.value;
+      }
+      return cost;
+    }
+
+    function describeRunEdit(edit) {
+      const link = edit.activityId ? "" : `${edit.predecessor} → ${edit.successor}`;
+      if (edit.kind === "workweek") return `Work week to ${edit.value} days`;
+      if (edit.kind === "duration") {
+        const label = getRunActivityStatus(edit.activityId) === "in-progress" ? "remaining duration" : "duration";
+        return `${edit.activityId} ${label} to ${edit.value} working days`;
+      }
+      if (edit.kind === "start") {
+        return `${edit.activityId} planned start ${edit.value === null ? "cleared" : `to working day ${edit.value}`}`;
+      }
+      if (edit.kind === "type") return `${link} type to ${edit.value}`;
+      if (edit.kind === "lag") return `${link} lag to ${edit.value} working days`;
+      if (edit.kind === "add") return `Add ${link} ${edit.type}, lag ${edit.lag} working days`;
+      return `Remove ${link}`;
+    }
+
+    function describeRunEditCost(edit) {
+      const fee = `${formatMoney(activeProject.project.changeFeeAmount)} fee`;
+      if (edit.kind === "workweek") {
+        return edit.value > 5 ? `${fee} + ${activeProject.project.overtimePremium} worked` : fee;
+      }
+      if (edit.kind !== "duration" || getRunActivityStatus(edit.activityId) === "complete") return fee;
+      const { crashCost, lengtheningRefund } = applyRunEditToPlan(clonePlan(currentPlan), edit);
+      if (crashCost) return `${fee} + ${formatMoney(crashCost)} crash cost`;
+      if (lengtheningRefund) return `${fee} − ${formatMoney(lengtheningRefund)} refund`;
+      return fee;
+    }
+
+    function getPlanWithPendingEdits(edits) {
+      const plan = clonePlan(currentPlan);
+      edits.forEach((edit) => {
+        if (!getRunEditError(plan, edit)) applyRunEditToPlan(plan, edit);
+      });
+      return plan;
+    }
+
+    function queueRunEdit(edit) {
       if (!runState || runState.status === "complete") return;
-      const activity = currentPlan.activities.find((item) => item.id === input.dataset.runDuration);
-      if (!activity) throw new Error(`Unknown activity: ${input.dataset.runDuration}`);
-      const status = getRunActivityStatus(activity.id);
-      if (status === "complete") {
+      const key = getRunEditKey(edit);
+      const others = runState.pendingEdits.filter((item) => getRunEditKey(item) !== key);
+      const plan = getPlanWithPendingEdits(others);
+      // Re-entering the current value cancels whatever was queued for that item.
+      if (isRunEditUnchanged(plan, edit)) {
+        runState.pendingEdits = others;
+        runState.refusal = null;
         renderRunUI();
         return;
       }
-      const value = Number(input.value);
-      const actual = runState.actuals[activity.id];
-      const elapsed = actual ? Math.max(0, runState.clockDay - actual.ES) : 0;
-      const { minimum, maximum } = getRunDurationLimits(activity, status, elapsed);
-      if (!Number.isInteger(value) || value < minimum || value > maximum) {
-        runState.refusedEditId = activity.id;
+      const error = getRunEditError(plan, edit);
+      if (error) {
+        runState.refusal = { slot: getRunEditSlot(edit), message: error };
+        // Put the control back to the value that will actually apply.
+        runState.rows.forEach((row) => Array.from(row.cells).forEach((cell) => delete cell.dataset.signature));
         renderRunUI();
         return;
       }
-      runState.refusedEditId = null;
-      runState.pendingEdits.push({ activityId: activity.id, value, status });
-      getRequiredElement("run-state-detail").textContent = `${activity.id} duration edit queued for the next workday.`;
+      runState.refusal = null;
+      runState.pendingEdits = edit.kind === "remove"
+        ? others.filter((item) => item.activityId || item.kind === "workweek" || relationshipKey(item) !== relationshipKey(edit))
+        : others;
+      // Removing a link that is still only queued just cancels the addition.
+      const cancelsAddition = edit.kind === "remove" && !findRelationship(currentPlan, edit);
+      if (!cancelsAddition) runState.pendingEdits.push(edit);
+      renderRunUI();
+    }
+
+    function cancelRunEdit(key) {
+      if (!runState) return;
+      runState.pendingEdits = runState.pendingEdits.filter((edit) => getRunEditKey(edit) !== key);
       renderRunUI();
     }
 
     function applyPendingRunEdits() {
       const edits = runState.pendingEdits.splice(0);
+      const fee = activeProject.project.changeFeeAmount;
       edits.forEach((edit) => {
-        const activity = currentPlan.activities.find((item) => item.id === edit.activityId);
-        const status = getRunActivityStatus(activity.id);
-        if (status === "complete") {
-          runState.eventLog.push(`${activity.id} duration edit was skipped because the activity completed before the next tick.`);
+        const description = describeRunEdit(edit);
+        const error = getRunEditError(currentPlan, edit);
+        if (error) {
+          runState.refusal = { slot: getRunEditSlot(edit), message: error };
+          runState.eventLog.push(`${description} was skipped with no fee. ${error}`);
           return;
         }
-        const actual = runState.actuals[activity.id];
-        const elapsed = actual ? Math.max(0, runState.clockDay - actual.ES) : 0;
-        const { minimum, maximum } = getRunDurationLimits(activity, status, elapsed);
-        if (edit.value < minimum || edit.value > maximum) {
-          runState.eventLog.push(`${activity.id} duration edit was skipped because ${edit.value} working days is now outside the ${minimum} to ${maximum} working day limit.`);
-          return;
+        if (isRunEditUnchanged(currentPlan, edit)) return;
+        if (edit.kind === "workweek") {
+          // A day paused on a weather event is already under way and keeps the old calendar.
+          const calendar = getRunCalendar();
+          const nextDate = dateAtWorkingDay(
+            activeProject.project.startDateISO, runState.clockDay + 1, calendar.workWeekDays, calendar.workWeekChanges
+          ).toISOString().slice(0, 10);
+          runState.workWeekChanges.push({
+            afterWorkingDay: runState.clockDay + (runState.weatherDatesHandled.includes(nextDate) ? 1 : 0),
+            workWeekDays: edit.value
+          });
         }
-        const nextDuration = status === "in-progress" ? elapsed + edit.value : edit.value;
-        const difference = nextDuration - activity.duration;
-        if (difference < 0) runState.accounting.crashCost += -difference * activity.crashCostPerDay;
-        if (difference > 0) runState.accounting.lengtheningRefund += difference * activity.crashCostPerDay * 0.5;
-        activity.duration = nextDuration;
-        runState.accounting.changeFees += activeProject.project.changeFeeAmount;
-        runState.eventLog.push(`${activity.id} duration changed to ${nextDuration} working days; ${formatMoney(activeProject.project.changeFeeAmount)} edit fee applied.`);
+        const cost = applyRunEditToPlan(currentPlan, edit);
+        runState.accounting.crashCost += cost.crashCost;
+        runState.accounting.lengtheningRefund += cost.lengtheningRefund;
+        runState.accounting.changeFees += fee;
+        runState.eventLog.push(`${description}; ${formatMoney(fee)} edit fee applied.`);
       });
     }
 
@@ -2692,6 +3090,7 @@
     }
 
     function pauseForWeek(weekNumber) {
+      clearRunTimers();
       runState.status = "weekly-paused";
       getRequiredElement("weekly-pause-title").textContent = `Week ${weekNumber} complete`;
       getRequiredElement("weekly-pause-detail").textContent =
@@ -2788,21 +3187,30 @@
       scheduleRunTick();
     }
 
+    function getRunDate(workingDay) {
+      const calendar = getRunCalendar();
+      return dateAtWorkingDay(
+        activeProject.project.startDateISO, workingDay, calendar.workWeekDays, calendar.workWeekChanges
+      );
+    }
+
     function advanceRunDay() {
       if (!runState || runState.status !== "running") return;
-      const previousDate = dateAtWorkingDay(
-        activeProject.project.startDateISO,
-        Math.max(1, runState.clockDay),
-        currentPlan.workWeekDays
-      );
+      const previousDate = getRunDate(Math.max(1, runState.clockDay));
       applyPendingRunEdits();
+      // Work freed up by an edit starts on the day this tick is about to work.
+      synchronizeRunActuals();
       renderPlanning();
-      const currentDate = dateAtWorkingDay(
-        activeProject.project.startDateISO,
-        runState.clockDay + 1,
-        currentPlan.workWeekDays
-      );
+      const currentDate = getRunDate(runState.clockDay + 1);
       if (currentDate < previousDate) throw new Error("Run calendar moved backwards");
+      // Dropping weekend days can end a calendar week that was not yet reviewed.
+      const previousWeek = getWeekKey(previousDate);
+      if (runState.clockDay > 0 && previousWeek !== getWeekKey(currentDate) && previousWeek !== runState.reviewedWeek) {
+        runState.reviewedWeek = previousWeek;
+        runState.weekNumber += 1;
+        pauseForWeek(runState.weekNumber);
+        return;
+      }
       const currentDateString = currentDate.toISOString().slice(0, 10);
       if (!runState.weatherDatesHandled.includes(currentDateString)) {
         runState.weatherDatesHandled.push(currentDateString);
@@ -2814,12 +3222,10 @@
       synchronizeRunActuals();
       renderPlanning();
       renderRunUI();
-      const nextDate = dateAtWorkingDay(
-        activeProject.project.startDateISO,
-        runState.clockDay + 1,
-        currentPlan.workWeekDays
-      );
-      if (getWeekKey(currentDate) !== getWeekKey(nextDate)) {
+      const week = getWeekKey(currentDate);
+      // Adding weekend days after a review does not trigger a second review of the same week.
+      if (week !== getWeekKey(getRunDate(runState.clockDay + 1)) && week !== runState.reviewedWeek) {
+        runState.reviewedWeek = week;
         runState.weekNumber += 1;
         runState.weekPausePending = true;
       }
@@ -2989,6 +3395,9 @@
       if (!gameState) startGameFromHome();
       const attemptNumber = gameState.attempts[gameState.projectIndex].length + 1;
       if (attemptNumber > 2) throw new Error("Both attempts for this project are complete");
+      // Re-estimate so a finished attempt's calendar cannot carry into this one.
+      runState = null;
+      renderPlanning();
       const planAtStart = clonePlan(currentPlan);
       const initialEstimate = currentEstimate;
       runState = {
@@ -2999,7 +3408,10 @@
         weekPausePending: false,
         actuals: {},
         pendingEdits: [],
-        refusedEditId: null,
+        refusal: null,
+        rows: null,
+        workWeekChanges: [],
+        reviewedWeek: null,
         pendingEvents: [],
         weatherDatesHandled: [],
         eventLog: [],
@@ -3137,7 +3549,7 @@
       );
       renderActivityRows("planning-activities-body", activities, relationships, schedule);
       renderRelationshipFormOptions(activities);
-      document.querySelectorAll(".workweek-choice").forEach((choice) => {
+      document.querySelectorAll("#planning .workweek-choice").forEach((choice) => {
         const input = choice.querySelector("input");
         input.checked = Number(input.value) === currentPlan.workWeekDays;
         choice.classList.toggle("selected", input.checked);
@@ -3307,7 +3719,8 @@
       const activities = currentPlan.activities;
       const relationships = currentPlan.relationships;
       const criticalCount = calculation.activities.filter((activity) => activity.critical).length;
-      const finishDate = dateAtWorkingDay(project.startDateISO, calculation.projectFinish, currentPlan.workWeekDays);
+      const calendar = getPlanCalendar();
+      const finishDate = dateAtWorkingDay(project.startDateISO, calculation.projectFinish, calendar.workWeekDays, calendar.workWeekChanges);
 
       getRequiredElement("selected-set-summary").textContent = `${activeSet.id} · ${activeSet.name} · ${activities.length} activities · ${relationships.length} relationships`;
       getRequiredElement("fixture-baseline-finish").textContent = `Working day ${calculation.projectFinish}`;
@@ -3440,7 +3853,47 @@
     renderRunUI();
 
     getRequiredElement("running-activities-body").addEventListener("change", (event) => {
-      if (event.target.dataset.runDuration) queueRunEdit(event.target);
+      const { runField, activityId, predecessor, successor } = event.target.dataset;
+      if (!runField) return;
+      const { value } = event.target;
+      if (runField === "type") {
+        queueRunEdit({ kind: "type", predecessor, successor, value });
+      } else if (runField === "lag") {
+        queueRunEdit({ kind: "lag", predecessor, successor, value: value === "" ? NaN : Number(value) });
+      } else if (runField === "start") {
+        queueRunEdit({ kind: "start", activityId, value: value === "" ? null : Number(value) });
+      } else {
+        queueRunEdit({ kind: "duration", activityId, value: Number(value) });
+      }
+    });
+
+    getRequiredElement("running-activities-body").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-run-remove]");
+      if (!button) return;
+      const { predecessor, successor } = button.dataset;
+      queueRunEdit({ kind: "remove", predecessor, successor });
+    });
+
+    document.querySelectorAll("[name='run-work-week']").forEach((radio) => {
+      radio.addEventListener("change", () => {
+        if (radio.checked) queueRunEdit({ kind: "workweek", value: Number(radio.value) });
+      });
+    });
+
+    getRequiredElement("run-add-relationship").addEventListener("click", () => {
+      const lag = getRequiredElement("run-rel-lag").value;
+      queueRunEdit({
+        kind: "add",
+        predecessor: getRequiredElement("run-rel-predecessor").value,
+        successor: getRequiredElement("run-rel-successor").value,
+        type: getRequiredElement("run-rel-type").value,
+        lag: lag === "" ? NaN : Number(lag)
+      });
+    });
+
+    getRequiredElement("run-queued-edits").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-cancel-edit]");
+      if (button) cancelRunEdit(button.dataset.cancelEdit);
     });
 
     getRequiredElement("run-pause").addEventListener("click", () => {
@@ -3509,7 +3962,14 @@
           generatedDates: [...runState.scenarioStream.generatedDates],
           weatherDatesHandled: [...runState.weatherDatesHandled],
           eventLog: [...runState.eventLog],
-          completed: Object.values(runState.actuals).filter((actual) => actual.finished).length
+          completed: Object.values(runState.actuals).filter((actual) => actual.finished).length,
+          workWeekChanges: runState.workWeekChanges.map((change) => ({ ...change })),
+          accounting: { ...runState.accounting },
+          pendingEdits: runState.pendingEdits.map((edit) => ({ ...edit })),
+          plan: clonePlan(currentPlan),
+          actuals: JSON.parse(JSON.stringify(runState.actuals)),
+          currentDate: getRunDate(Math.max(1, runState.clockDay)).toISOString().slice(0, 10),
+          result: runState.result ? { ...runState.result } : null
         } : null
       };
     }

@@ -35,6 +35,7 @@
         <button id="qa-weather" class="secondary" type="button">Inject weather test event</button>
         <button id="qa-validate" class="secondary" type="button">Validate scenario library</button>
         <button id="qa-weather-check" class="secondary" type="button">Run weather-model checks</button>
+        <button id="qa-edit-check" class="secondary" type="button">Run run-time edit checks</button>
         <button id="qa-state" class="secondary" type="button">Read game state</button>
         <a href="index.html">Open player game</a>
       </div>
@@ -194,6 +195,171 @@
           status.textContent = passed
             ? "Weather-rate, seeded-date, and location-sampling checks passed."
             : "Weather-model check failed; inspect the reported station/month results.";
+        } catch (error) {
+          status.textContent = error.message;
+        }
+      });
+
+      // Drives a fresh attempt one clock tick at a time and checks every run-time edit type.
+      function runEditChecks() {
+        const game = gameFrame.contentWindow;
+        const page = game.document;
+        const api = getGameApi();
+        const timers = new Map();
+        let nextTimer = 1;
+        game.setTimeout = (callback) => { timers.set(nextTimer, callback); return nextTimer++; };
+        game.clearTimeout = (id) => { timers.delete(id); };
+
+        const checks = [];
+        const check = (name, passed) => checks.push({ name, passed: Boolean(passed) });
+        const byId = (id) => page.getElementById(id);
+        const state = () => api.getState();
+        const row = (id) => Array.from(page.querySelectorAll("#running-activities-body tr"))
+          .find((item) => item.cells[0].textContent === id);
+        const change = (element, value) => {
+          element.value = String(value);
+          element.dispatchEvent(new game.Event("change", { bubbles: true }));
+        };
+        const field = (id, name, predecessor) => row(id).querySelector(
+          `[data-run-field="${name}"]${predecessor ? `[data-predecessor="${predecessor}"]` : ""}`
+        );
+        // Moves the clock forward one working day, continuing past any pause.
+        const step = () => {
+          const day = state().clockDay;
+          for (let guard = 0; guard < 20 && state().clockDay === day && state().status !== "complete"; guard += 1) {
+            if (state().status === "weekly-paused") byId("weekly-continue").click();
+            else if (state().status === "event-paused") byId("event-continue").click();
+            const [id, callback] = timers.entries().next().value || [];
+            if (!callback) continue;
+            timers.delete(id);
+            callback();
+          }
+        };
+        const appliedWithFee = (name, queue, applied) => {
+          const fees = state().accounting.changeFees;
+          queue();
+          check(`${name}: queued, shows its cost, not charged yet`,
+            state().pendingEdits.length === 1 && state().accounting.changeFees === fees &&
+            byId("run-queued-edits").textContent.includes("$250 fee"));
+          step();
+          check(`${name}: applied at the next tick for a $250 fee`,
+            applied() && state().accounting.changeFees === fees + 250 && !state().pendingEdits.length);
+        };
+        const refused = (name, attempt, text) => {
+          const before = JSON.stringify([state().plan, state().accounting, state().pendingEdits]);
+          attempt();
+          const message = Array.from(page.querySelectorAll("#running .running-edit-refused"), (item) => item.textContent).join(" ");
+          check(`${name}: refused with a visible message, nothing changes`,
+            message.includes(text) && JSON.stringify([state().plan, state().accounting, state().pendingEdits]) === before);
+        };
+        const add = (predecessor, successor, type = "FS", lag = 0) => {
+          byId("run-rel-predecessor").value = predecessor;
+          byId("run-rel-successor").value = successor;
+          byId("run-rel-type").value = type;
+          byId("run-rel-lag").value = String(lag);
+          byId("run-add-relationship").click();
+        };
+        const link = (predecessor, successor) => state().plan.relationships
+          .find((item) => item.predecessor === predecessor && item.successor === successor);
+
+        byId("start-game").click();
+        byId("start-plan").click();
+        const { activities, relationships } = state().plan;
+        const chain = api.calculateCPM(activities, relationships).activities
+          .filter((item) => item.critical).sort((a, b) => a.ES - b.ES).map((item) => item.id);
+        const extra = activities.find((item) => !chain.includes(item.id)).id;
+        const [first, second, third, fourth, fifth] = chain;
+        step();
+
+        appliedWithFee("Relationship type", () => change(field(third, "type", second), "SS"),
+          () => link(second, third).type === "SS");
+        appliedWithFee("Lag", () => change(field(third, "lag", second), 2),
+          () => link(second, third).lag === 2);
+        refused("Negative lag", () => change(field(third, "lag", second), -1), "0 or more");
+        appliedWithFee("Add relationship", () => add(second, fifth, "SS", 1),
+          () => link(second, fifth)?.strength === "Soft");
+        appliedWithFee("Remove relationship",
+          () => row(fifth).querySelector(`[data-run-remove][data-predecessor="${second}"]`).click(),
+          () => !link(second, fifth));
+        refused("Loop", () => add(fifth, fourth), "loop");
+        refused("Link into started work", () => add(extra, first), "locked");
+        check("Started work has no planned-start or relationship inputs",
+          !row(first).querySelector('[data-run-field="start"], [data-run-field="type"], [data-run-field="lag"]'));
+
+        const earliest = Number(field(fourth, "start").min);
+        refused("Planned start before logic", () => change(field(fourth, "start"), earliest - 1), "Planned start must be");
+        // A critical activity has no float, so push a non-critical one.
+        const floating = activities.map((item) => item.id).find((id) => {
+          const input = field(id, "start");
+          return input && Number(input.max) > Number(input.min);
+        });
+        if (floating) {
+          const target = Number(field(floating, "start").max);
+          appliedWithFee("Planned start", () => change(field(floating, "start"), target),
+            () => state().plan.activities.find((item) => item.id === floating).plannedStartDay === target);
+        } else {
+          check("Planned start: found a not-started activity with float", false);
+        }
+
+        const dateBefore = state().currentDate;
+        const dayBefore = state().clockDay;
+        const feesBefore = state().accounting.changeFees;
+        page.querySelector('[name="run-work-week"][value="6"]').click();
+        check("Work week: queued, shows its cost, not charged yet",
+          state().accounting.changeFees === feesBefore && byId("run-queued-edits").textContent.includes("weekend day"));
+        step();
+        check("Work week: applied at the next tick for a $250 fee, starting after today",
+          state().accounting.changeFees === feesBefore + 250 &&
+          JSON.stringify(state().workWeekChanges) === JSON.stringify([{ afterWorkingDay: dayBefore, workWeekDays: 6 }]));
+
+        while (state().status !== "complete" && !Object.values(state().actuals).some((actual) => actual.finished)) step();
+        check("Finished work is locked", Array.from(page.querySelectorAll("#running-activities-body tr"))
+          .filter((item) => item.cells[2].textContent === "Complete")
+          .every((item) => !item.querySelector("input, select, button")));
+        for (let guard = 0; guard < 200 && state().status !== "complete"; guard += 1) step();
+
+        const result = state().result;
+        let saturdays = 0;
+        for (let date = new Date(`${dateBefore}T00:00:00Z`); date.toISOString().slice(0, 10) <= result.actualFinishDate;
+          date.setUTCDate(date.getUTCDate() + 1)) {
+          if (date.getUTCDay() === 6 && date.toISOString().slice(0, 10) > dateBefore) saturdays += 1;
+        }
+        check("Work week: only Saturdays worked after the change are charged",
+          result.weekendDaysWorked === saturdays && result.overtimeCost === saturdays * 500);
+
+        // Hand-checked: 5-day weeks through working day 7 (Tue Mar 9, 2027), then 6-day weeks.
+        // Day 35 is Sat Apr 10; Saturdays worked are Mar 13, 20, 27, Apr 3 and 10.
+        const example = api.calculateCostAndScore({
+          budget: 100000, baseCost: 60000, changeFees: 250, overtimePremiumRate: 500,
+          generalConditionsRate: 1000, liquidatedDamagesRate: 1000, startDate: "2027-03-01",
+          contractWeekdays: 40, baselineFinishWorkingDay: 35, actualFinishWorkingDay: 35,
+          workWeekDays: 5, workWeekChanges: [{ afterWorkingDay: 7, workWeekDays: 6 }]
+        });
+        check("Hand-checked 5-to-6-day example", example.actualFinishDate === "2027-04-10" &&
+          example.weekendDaysWorked === 5 && example.overtimeCost === 2500 &&
+          example.weekdaysElapsed === 30 && example.totalCost === 92750 && example.attemptScore === 186);
+
+        return {
+          passed: checks.every((item) => item.passed),
+          checks,
+          run: { switchedAfter: dateBefore, finished: result.actualFinishDate, saturdaysCharged: saturdays }
+        };
+      }
+
+      document.getElementById("qa-edit-check").addEventListener("click", () => {
+        try {
+          getGameApi();
+          status.textContent = "Reloading, then stepping through a fresh attempt…";
+          gameFrame.addEventListener("load", () => {
+            try {
+              const report = runEditChecks();
+              writeOutput(report);
+              status.textContent = report.passed ? "Run-time edit checks passed." : "A run-time edit check failed.";
+            } catch (error) {
+              status.textContent = error.message;
+            }
+          }, { once: true });
+          gameFrame.contentWindow.location.reload();
         } catch (error) {
           status.textContent = error.message;
         }

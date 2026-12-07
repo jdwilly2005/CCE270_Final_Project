@@ -4,7 +4,7 @@ Fieldwork is a browser-based construction scheduling game for practicing CPM log
 
 ## Run the game
 
-Open [index.html](./index.html) in a browser, or serve this folder with any static web server. Choose a construction sector, then use the Planning screen to adjust activity durations, relationships, and the workweek before starting an attempt. A normal workday advances every 4 seconds; weekly reviews remain paused until you choose **Continue to next week**. Each of the three projects has two attempts, and the final total uses the better attempt for each project.
+Open [index.html](./index.html) in a browser, or serve this folder with any static web server. Choose a construction sector, then use the Planning screen to adjust activity durations, relationships, and the workweek before starting an attempt. You can also change durations, relationships, lags, planned starts, and the workweek while the clock runs; each edit costs a $250 change fee and applies at the next workday. A normal workday advances every 4 seconds; weekly reviews remain paused until you choose **Continue to next week**. Each of the three projects has two attempts, and the final total uses the better attempt for each project.
 
 ## Weather-event model
 
