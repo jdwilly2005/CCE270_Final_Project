@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Fieldwork QA</title>
+    <style>
+      :root { color-scheme: light; font-family: Arial, sans-serif; color: #17352b; background: #f3f6f2; }
+      * { box-sizing: border-box; }
+      body { margin: 0; }
+      header, main { width: min(1200px, calc(100% - 32px)); margin: 0 auto; }
+      header { padding: 24px 0 16px; }
+      h1 { margin: 0 0 6px; font-size: 1.5rem; }
+      p { line-height: 1.5; }
+      .controls { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; padding: 14px; border: 1px solid #cfdbd3; border-radius: 10px; background: white; }
+      label { display: grid; gap: 5px; font-size: .85rem; font-weight: 700; }
+      input { width: 140px; min-height: 38px; padding: 7px 9px; border: 1px solid #aebfb4; border-radius: 6px; font: inherit; }
+      button, a { min-height: 38px; padding: 9px 13px; border: 0; border-radius: 6px; background: #1d6448; color: white; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+      button.secondary { background: #e7eee9; color: #17352b; }
+      #qa-status { min-height: 1.5em; margin: 10px 0; font-size: .9rem; }
+      #qa-output { max-height: 220px; overflow: auto; padding: 12px; border-radius: 8px; background: #14251e; color: #e5f1e9; white-space: pre-wrap; font: .8rem/1.45 Consolas, monospace; }
+      iframe { display: block; width: 100%; height: 75vh; min-height: 600px; margin: 16px 0 32px; border: 1px solid #cfdbd3; border-radius: 10px; background: white; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Fieldwork QA controls</h1>
+      <p>Developer-only deterministic testing. These controls are separate from the player interface; the embedded game runs with its accelerated test clock.</p>
+      <div class="controls">
+        <label for="qa-seed">Scenario seed (whole number)
+          <input id="qa-seed" type="number" step="1" value="270">
+        </label>
+        <button id="qa-reload" type="button">Load fast game</button>
+        <button id="qa-start" class="secondary" type="button">Start residential attempt</button>
+        <button id="qa-weather" class="secondary" type="button">Inject weather test event</button>
+        <button id="qa-validate" class="secondary" type="button">Validate scenario library</button>
+        <button id="qa-weather-check" class="secondary" type="button">Run weather-model checks</button>
+        <button id="qa-state" class="secondary" type="button">Read game state</button>
+        <a href="index.html">Open player game</a>
+      </div>
+      <p id="qa-status" role="status" aria-live="polite">Loading the fast game…</p>
+      <pre id="qa-output" aria-label="QA output"></pre>
+    </header>
+    <main>
+      <iframe id="qa-game" title="Fieldwork game in fast QA mode"></iframe>
+    </main>
+    <script>
+      const gameFrame = document.getElementById("qa-game");
+      const status = document.getElementById("qa-status");
+      const output = document.getElementById("qa-output");
+
+      function writeOutput(value) {
+        output.textContent = typeof value === "string" ? value : JSON.stringify(value, null, 2);
+      }
+
+      function getGameApi() {
+        const api = gameFrame.contentWindow && gameFrame.contentWindow.fieldworkTest;
+        if (!api) throw new Error("The fast game has not finished loading. Reload it and try again.");
+        return api;
+      }
+
+      function loadGame() {
+        const seedText = document.getElementById("qa-seed").value;
+        if (!/^-?\d+$/.test(seedText)) throw new Error("Enter a whole-number scenario seed.");
+        status.textContent = "Loading the selected deterministic test game…";
+        output.textContent = "";
+        gameFrame.src = `index.html?speed=fast&seed=${encodeURIComponent(seedText)}`;
+      }
+
+      document.getElementById("qa-reload").addEventListener("click", () => {
+        try {
+          loadGame();
+        } catch (error) {
+          status.textContent = error.message;
+        }
+      });
+
+      gameFrame.addEventListener("load", () => {
+        status.textContent = "Fast game loaded. Use the QA controls or interact with the embedded game.";
+      });
+
+      document.getElementById("qa-start").addEventListener("click", () => {
+        try {
+          getGameApi();
+          const gameDocument = gameFrame.contentWindow.document;
+          gameDocument.getElementById("start-game").click();
+          gameDocument.getElementById("start-plan").click();
+          status.textContent = "Residential attempt started.";
+          writeOutput(getGameApi().getState());
+        } catch (error) {
+          status.textContent = error.message;
+        }
+      });
+
+      document.getElementById("qa-weather").addEventListener("click", () => {
+        try {
+          getGameApi().queueEvent("weather");
+          status.textContent = "Controlled weather event queued for the next workday.";
+          writeOutput(getGameApi().getState());
+        } catch (error) {
+          status.textContent = error.message;
+        }
+      });
+
+      document.getElementById("qa-validate").addEventListener("click", () => {
+        try {
+          writeOutput(getGameApi().validateScenarioLibrary());
+          status.textContent = "Scenario-library validation completed.";
+        } catch (error) {
+          status.textContent = error.message;
+        }
+      });
+
+      document.getElementById("qa-weather-check").addEventListener("click", () => {
+        try {
+          const api = getGameApi();
+          const locations = api.getWeatherLocationFrame();
+          const trialsPerMonth = 2000;
+          const monthlyResults = locations.flatMap((location) =>
+            location.monthlyCounts.map((counts, monthIndex) => {
+              const date = `2027-${String(monthIndex + 1).padStart(2, "0")}-01`;
+              const expected = api.getWeatherProbability(location.id, date);
+              let generated = 0;
+              for (let seed = 0; seed < trialsPerMonth; seed += 1) {
+                const stream = api.generateEventStream(seed, "SFH", "SFH-01", location.id);
+                generated += api.getEventsForDate(date, stream).length;
+              }
+              const observed = generated / trialsPerMonth;
+              const tolerance = 5 * Math.sqrt(expected * (1 - expected) / trialsPerMonth) + 1 / trialsPerMonth;
+              return {
+                location: location.id,
+                month: monthIndex + 1,
+                qualifyingDays: counts[0],
+                validDays: counts[1],
+                expectedProbability: expected,
+                observedProbability: observed,
+                withinFiveStandardErrors: Math.abs(observed - expected) <= tolerance
+              };
+            })
+          );
+          const locationCounts = Object.fromEntries(locations.map((location) => [location.id, 0]));
+          let stableLocations = true;
+          for (let seed = 0; seed < 10000; seed += 1) {
+            const first = api.sampleProjectLocation(seed);
+            const repeated = api.sampleProjectLocation(seed);
+            if (first.id !== repeated.id || locationCounts[first.id] === undefined) stableLocations = false;
+            locationCounts[first.id] += 1;
+          }
+          const locationSharesPass = Object.values(locationCounts).every((count) => {
+            const share = count / 10000;
+            return share >= 0.23 && share <= 0.27;
+          });
+          const deterministicWeather = (() => {
+            const first = api.generateEventStream(270, "SFH", "SFH-01", "phoenix");
+            const repeated = api.generateEventStream(270, "SFH", "SFH-01", "phoenix");
+            const date = "2027-03-01";
+            return JSON.stringify(api.getEventsForDate(date, first)) ===
+              JSON.stringify(api.getEventsForDate(date, repeated));
+          })();
+          const projectEventCounts = [];
+          for (let seed = 0; seed < 500; seed += 1) {
+            const stream = api.generateEventStream(seed, "SFH", "SFH-01", "phoenix");
+            const date = new Date(Date.UTC(2027, 2, 1));
+            let workdays = 0;
+            let eventCount = 0;
+            while (workdays < 35) {
+              const weekday = date.getUTCDay();
+              if (weekday >= 1 && weekday <= 5) {
+                eventCount += api.getEventsForDate(date.toISOString().slice(0, 10), stream).length;
+                workdays += 1;
+              }
+              date.setUTCDate(date.getUTCDate() + 1);
+            }
+            projectEventCounts.push(eventCount);
+          }
+          const projectEventVarietyPass =
+            projectEventCounts.some((count) => count === 0) &&
+            projectEventCounts.some((count) => count > 1);
+          const failures = monthlyResults.filter((result) => !result.withinFiveStandardErrors);
+          const passed = !failures.length && stableLocations && locationSharesPass &&
+            deterministicWeather && projectEventVarietyPass;
+          writeOutput({
+            passed,
+            trialsPerLocationMonth: trialsPerMonth,
+            locationCounts,
+            stableLocations,
+            locationSharesPass,
+            deterministicWeather,
+            projectEventVarietyPass,
+            zeroEventProjects: projectEventCounts.filter((count) => count === 0).length,
+            multiEventProjects: projectEventCounts.filter((count) => count > 1).length,
+            monthlyResults
+          });
+          status.textContent = passed
+            ? "Weather-rate, seeded-date, and location-sampling checks passed."
+            : "Weather-model check failed; inspect the reported station/month results.";
+        } catch (error) {
+          status.textContent = error.message;
+        }
+      });
+
+      document.getElementById("qa-state").addEventListener("click", () => {
+        try {
+          writeOutput({
+            state: getGameApi().getState(),
+            weatherLocations: getGameApi().getWeatherLocationFrame()
+          });
+          status.textContent = "Current deterministic game state and NOAA reference frame loaded.";
+        } catch (error) {
+          status.textContent = error.message;
+        }
+      });
+
+      loadGame();
+    </script>
+  </body>
+</html>

@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A browser game that teaches construction scheduling. At the start of a game, the player selects a construction sector. The game draws three distinct project/activity-set combinations from that sector's library. For each project, the player manages a CPM schedule of 12 to 15 activities on an 8-week (40-working-day) project, reacts to random problems like weather and late materials, and tries to finish on or before the contract date and under the contract budget.
+A browser game that teaches construction scheduling. At the start of a game, the player selects a construction sector. The game draws three distinct project/activity-set combinations from that sector's library. For each project, the player manages a CPM schedule of 12 to 15 activities on an 8-week (40-working-day) project, responds to a clearly labeled NOAA weather proxy for critical outdoor work, and tries to finish on or before the contract date and under the contract budget.
 
 - The player learns how relationships (FS, SS, FF), lags, the critical path, and crashing affect the finish date and the cost.
 - The player plays 3 randomly drawn projects, gets 2 attempts at each, and the final score is the sum of the best attempt for each project.
@@ -20,13 +20,13 @@ A browser game that teaches construction scheduling. At the start of a game, the
 - The player selects one sector: residential, commercial, industrial, or heavy civil.
 - Each sector contains 4 project concepts. Each concept has a larger candidate activity catalog and exactly 3 distinct, validated activity-set variants. A variant is a constrained random subset of its concept's catalog, with 12 to 15 activities. The game randomly selects among the 3 variants using the game seed.
 - At the start of a game, uniformly draw 3 distinct concept-and-activity-set combinations without replacement from the selected sector's 12 combinations. A concept may appear more than once if a different activity-set variant is drawn; the exact same combination cannot repeat in that game. Combinations may repeat in later games.
-- Scenario selection is seeded and repeatable: the same sector and game seed produce the same 3 ordered combinations. Both attempts for a project reuse its selected concept, activity set, location, and event stream, subject to the existing attempt-2 catastrophic-event rule.
-- Derive separate deterministic random streams for project/set selection, project location, and event generation from the game seed so event draws cannot change which projects were selected.
+- Scenario selection is seeded and repeatable: the same sector and game seed produce the same 3 ordered combinations. Both attempts for a project reuse its selected concept, activity set, location, and date-specific weather stream.
+- Derive separate deterministic random streams for project/set selection, project location, and weather generation from the game seed so weather draws cannot change which projects were selected.
 - The full library contains 4 sectors × 4 concepts per sector × 3 activity sets per concept = 48 concept-and-activity-set combinations.
 - The first project concept's complete data, including all 3 activity sets, will be fully defined before any code is written.
 - Each selected project has:
   - Project name and description
-  - U.S. project location (city/county and state), selected randomly once per scenario from locations with weather and hazard data, then reused for both attempts. The scenario seed fixes the selected location.
+  - Illustrative U.S. project location (city and state), uniformly sampled once per project from four NOAA weather-reference stations and reused for both attempts. The scenario seed fixes the selected location. This four-location frame is not nationally representative and has no project-frequency weighting.
   - Contract start date (calendar date, a Monday). The project start is fixed; the player cannot move it.
   - Contract duration: 40 weekdays (8 weeks, Monday to Friday). The contract date is the 40th weekday.
   - Contract budget ($)
@@ -38,7 +38,7 @@ A browser game that teaches construction scheduling. At the start of a game, the
     - Normal duration (working days) and minimum (crash) duration (working days)
     - Base cost ($)
     - Crash cost ($ per working day shortened)
-    - Outdoor flag (yes/no), used by weather events
+    - Outdoor flag (yes/no), used to determine whether a weather-proxy event can affect the activity
   - Relationships, each with: predecessor, successor, type (FS, SS, or FF), lag (working days), and a **hard/soft** flag
     - Hard = physical logic (you can't pour concrete before the forms are built)
     - Soft = preferred sequence that the player can safely change
@@ -99,7 +99,7 @@ The CPM works in working days. A working day is a day the crew works: Monday to 
 
 ### Simulation clock
 
-- The clock moves one whole day at a time. Each working day takes 5 real seconds (proposed), so 8 five-day workweeks take about 200 seconds plus player-controlled pauses. Weekend days that aren't worked are skipped instantly.
+- The clock moves one whole day at a time. Each working day takes 4 real seconds, so a five-day workweek takes 20 seconds. A baseline project finishing on working day 35 takes about 140 seconds (2 minutes 20 seconds) of active time; a full 40-working-day contract takes about 160 seconds (2 minutes 40 seconds), plus player-controlled pauses. Weekend days that aren't worked are skipped instantly.
 - Edits made while the clock runs take effect at the next day tick.
 - **Weekly pause:** at the end of each calendar week, the clock pauses and asks "Any changes?" The player can edit while paused. The run resumes only when the player clicks **Continue to next week**; there is no countdown.
 - **Event pause:** an unforeseen event stops the clock until the player clicks Continue. The player can edit first.
@@ -107,35 +107,34 @@ The CPM works in working days. A working day is a day the crew works: Monday to 
 
 ### Random events
 
-Events are generated by a **seeded, location-aware random process** during the attempt. At each calendar-week boundary, draw a Poisson count for each event type with a supported occurrence rate `lambda` for that week's exposure; the probability of `k` events is `e^(-lambda) × lambda^k ÷ k!`. Convert annual rates to the scenario's exposure period and preserve seasonality where the source data allow. Use working-day and activity exposure for work-related events, and calendar-time exposure for natural hazards. Process generated events in order, with a separate event pause for each. This permits zero or multiple events per week and has no fixed minimum or maximum event count. Rates should come from real-world occurrence data, not from a desired gameplay count. The selected U.S. location is fixed for the scenario and shared by both attempts. Replaying a scenario with the same seed reproduces its location and event stream.
+Only the weather-proxy event is enabled. For each project workday, the game independently samples a deterministic Bernoulli outcome using the selected location's observed monthly frequency of qualifying weather days: `qualifying NOAA observation days / valid NOAA observation days`. The draw is keyed by scenario seed and calendar date, so the same project date has the same weather outcome on both attempts. The weather proxy may occur zero or multiple times over a project; there is no fixed weekly or per-project cap. Independent daily draws do not reproduce storm sequences or weather clustering.
 
-| Event | Occurrence model and evidence | Effect (proposed) |
+A qualifying proxy day is one on which NOAA daily precipitation is at least **0.10 inches** or snowfall is at least **1.0 inch**. These thresholds are modeling assumptions, not universal construction stoppage thresholds. If a qualifying proxy day occurs while critical outdoor work is in progress, one such activity receives a **1-working-day** delay and the player reviews the event before the workday proceeds. If no critical outdoor activity is in progress, the event has no schedule effect. No event cost is added.
+
+NOAA observations are weather conditions, not observed construction stoppages or lost workdays. The one-day critical-activity impact is an educational proxy and must not be presented as a measured project delay. The [U.S. Army Corps of Engineers' ER 415-1-15](https://www.publications.usace.army.mil/Portals/76/Publications/EngineerRegulations/ER_415-1-15.pdf) describes local monthly adverse-weather baselines and requires an actual adverse-weather delay day to prevent work on critical activities for at least 50% of the scheduled workday; the game's fixed thresholds do not establish that criterion.
+
+**Illustrative location frame and data:** The game uniformly samples one of these four stations per project. This is a demonstration frame only, not a nationally representative sample of U.S. construction projects; it has no regional project weights.
+
+| City and state | NOAA GHCN-Daily station | Qualifying / valid observation days, Jan–Dec |
 |---|---|---|
-| Weather delay | Varies by location, season, and outdoor work exposure. Estimate adverse-weather days from local NOAA records using the U.S. Army Corps of Engineers' construction weather-delay guidance. | +1 to 3 working days to one in-progress outdoor activity |
-| Material lead time | No reliable public event-count rate per project-week is established yet. The AGC 2024 survey is a national indicator of reported supply-chain delays, not a direct event rate. | One unstarted activity's earliest start becomes today + 3 to 7 working days |
-| Trade damage / rework | Public rework research reports cost and schedule impacts, but not a comparable event count per project-week. Occurrence rate is not calibrated yet. | +2 to 4 working days to one in-progress or just-finished activity, and +$1,000 to $5,000 |
-| Major regional hazard disruption | Varies by location and hazard. FEMA's National Risk Index provides annualized hazard frequencies by geography; these are hazard-occurrence rates, not direct probabilities of a construction-site shutdown. | +5 working days to every in-progress activity, and +$10,000 |
-| Catastrophic site loss or evacuation | Replaces “Judgement Day.” Use location-specific hazard data, with a separately defined threshold for a disaster that destroys the project or makes work impossible. Hazard-frequency data alone do not establish this consequence's probability. | The attempt ends immediately with 0 points |
+| Phoenix, Arizona | `USW00023183` | 21/310, 20/283, 17/310, 4/300, 0/310, 5/300, 17/310, 25/310, 12/300, 13/310, 10/300, 21/310 |
+| Atlanta, Georgia | `USW00013874` | 80/310, 67/283, 76/310, 52/300, 63/310, 82/300, 76/310, 77/310, 39/300, 42/310, 50/300, 67/310 |
+| Seattle, Washington | `USW00024233` | 131/310, 109/283, 108/310, 76/300, 50/310, 42/300, 10/310, 15/310, 42/300, 85/310, 136/300, 140/310 |
+| Minneapolis, Minnesota | `USW00014922` | 30/310, 36/283, 51/310, 71/300, 71/310, 70/300, 64/310, 80/310, 50/300, 47/310, 36/300, 50/310 |
 
-**Rate sources and limits:**
-- The NOAA [Global Historical Climatology Network Daily](https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily) provides local daily weather observations. U.S. Army Corps of Engineers [ER 415-1-15](https://www.publications.usace.army.mil/Portals/76/Publications/EngineerRegulations/ER_415-1-15.pdf) calls for monthly anticipated adverse-weather baselines based on NOAA or similar data for the project location, using the last 10 years when available; an actual adverse-weather delay day must prevent work on critical activities for at least 50% of the scheduled workday.
-- The [FEMA National Risk Index](https://www.fema.gov/about/openfema/data-sets/national-risk-index-data) defines annualized frequency as expected hazard frequency or probability per year. It describes hazard occurrence, not the chance that this particular project is destroyed or shut down.
-- The [AGC 2024 Construction Outlook survey](https://www.agc.org/sites/default/files/users/user21902/2024_Outlook_National_FINAL.pdf) reports that 34% of respondents cited project delays due to supply-chain availability, down from 63% in 2023. This respondent-level survey result does not specify event counts per project-week, so it is context rather than a weekly probability.
-- The [Navigant Construction Forum rework report](https://www.cmaanet.org/sites/default/files/resource/Impact%20of%20Rework%20on%20Construction.pdf) reports a median direct rework cost of 4.03% across the studies it reviewed, with a higher estimated range when indirect costs are included. Those impact shares are not rework-event frequencies.
-- Do not present a single fixed national weekly chance as a real-world probability. Until comparable event-count data are found, label material-delay and rework occurrence rates as uncalibrated rather than inventing values. Event effects and cost ranges remain proposed gameplay values.
+The counts summarize NOAA [Global Historical Climatology Network Daily (GHCN-Daily)](https://www.ncei.noaa.gov/products/land-based-station/global-historical-climatology-network-daily) `PRCP` and `SNOW` observations from **2016 through 2025**, inclusive. Within each station/month, a date was counted once if either measure met its threshold; only observations with blank quality flags were included. The monthly denominator is the number of valid station observations. The same data are historical and do not forecast future weather.
 
-- **Location sampling:** use a documented set of U.S. project locations with usable local hazard and weather data. The sampling frame and weighting method must be recorded before implementation.
-- **Event count:** convert supported source rates to the exposed work period and use the seeded Poisson count process above. Weather and natural-hazard rates vary with location and scenario dates. Material-delay and rework rates remain uncalibrated until comparable occurrence data are found; do not treat the former proposed percentages as real-world odds.
-- **Calibration status:** the location sampling frame, material-delay and rework rates, and the threshold/rate for catastrophic site loss or evacuation remain open. Do not enable uncalibrated event types with silent default probabilities or present the event model as fully calibrated until those are resolved.
-- **No valid target:** if an event has no eligible activity, that event has no effect.
-- **Attempt 2** uses the same scenario location and event stream as attempt 1 so the player can improve their strategy. The catastrophic site-loss or evacuation event never occurs on attempt 2, preserving the design-review decision that the game-ending event cannot repeat.
-- Event delays are added to the affected activity's duration, and the CPM recalculates. The player can then crash or re-sequence to recover.
+**Disabled event types:** Material lead-time delays, trade damage/rework, regional hazards, and catastrophic site loss or evacuation are not generated or offered as player-facing controls. The AGC supply-chain survey does not provide project-week event counts; rework cost-impact studies do not establish occurrence rates; and FEMA hazard frequencies do not equal project shutdown or destruction probabilities. Keep these event types disabled until suitable occurrence and consequence data support calibrated models.
+
+Controlled weather injection and accelerated-clock controls exist only on the separate `qa.html` developer page. They are not shown in the player interface.
 
 ### Scoring
 
 For each attempt:
-- **Days early** E = weekdays (Monday to Friday) from the actual finish date to the contract date. Negative means late. A finish on a Saturday or Sunday counts as the Friday before it. Counting weekdays keeps the score fair when a player works weekends.
-- **Schedule points** = 50 + 5 × E, kept between 0 and 100.
+- **Days early** E = weekdays (Monday to Friday) from the actual finish date to the contract date. Negative means late. It is used for liquidated damages and the on-time/late result. A finish on a Saturday or Sunday counts as the Friday before it.
+- **Schedule improvement** D = weekdays from the normalized actual finish date to the fixture's baseline finish date. Positive means the player finished before baseline; negative means the player finished after baseline. A Saturday or Sunday finish counts as the Friday before it.
+- **Schedule score adjustment** S = D if the player finishes before baseline; 0 if the player finishes between baseline and the contract date; or E if the player finishes late to contract (E is then negative).
+- **Schedule points** = 50 + 10 × S, kept between 0 and 100. Finishing between the day-35 baseline and day-40 contract date earns 50 points; each working day before baseline earns 10 more points; each working day late beyond the contract date loses 10 points. The unchanged baseline therefore no longer earns 75 schedule points automatically, while an exact contract-date and exact-budget attempt still earns 100 total points.
 - **Budget variance** V = (budget − total cost) ÷ budget × 100 (percent). Negative means over budget.
 - **Budget points** = 50 + 5 × V, kept between 0 and 100 and rounded to the nearest whole point.
 - **Attempt score** = schedule points + budget points (0 to 200). Finishing exactly on time and exactly on budget scores 100.
@@ -157,6 +156,12 @@ The player chooses one of the following sectors. Each sector has four different 
 Each activity catalog must contain more than 15 compatible activities so constrained sampling can produce three different 12-to-15-activity sets. Each set is a complete, prevalidated scenario-data fixture with its own activity details and relationship graph; do not generate arbitrary unvalidated combinations during play. Use a recorded content-generation seed to make set creation repeatable, and the game seed to select among a concept's three sets and draw the three project combinations. Project combinations are drawn uniformly without replacement within a game, but the same concept may recur with a different set. Repeats between separate games are allowed.
 
 Each of the 48 activity-set fixtures must have a 40-weekday contract, a baseline finish on working day 35, exactly 8 critical activities, and satisfy the crash balance rule. Draw order does not imply increasing difficulty. The 3 selected projects each receive 2 attempts; the final score remains the sum of the best attempt for each selected project, out of 600.
+
+#### Step 6 implementation status
+
+The current prototype retains the three explicit single-family fixtures and builds the other 15 concepts from fixed concept definitions using content-generation seed `20261207`. Each generated concept has a deterministic 20-activity catalog and three distinct 12-activity variants. `validateScenarioLibrary()` runs at startup and checks all 48 fixtures for sector and concept counts, 40-weekday contracts, unique set membership, valid relationship graphs, baseline finish, critical-activity count, base-cost balance, and one-day crash balance. The generated definitions are reproducible, but remain provisional gameplay content rather than independently researched project estimates.
+
+The game accepts `?seed=<integer>` for repeatable project draws; ordinary new games use a fresh seed. The same seed and sector reproduce the same ordered set of three distinct concept-and-activity-set combinations and their sampled locations. Best final scores are stored in browser local storage separately for each sector. The four-location NOAA frame is illustrative and not nationally representative. NOAA weather observations drive a one-workday critical-outdoor-work proxy; the proxy is not a measured construction stoppage. Material, rework, regional-hazard, and catastrophic events remain disabled. The other 15 concepts still use deterministic generated content and provisional estimates, not independently researched project estimates.
 
 ### Starter activity-list examples
 
@@ -218,7 +223,7 @@ This is the first complete, pre-code concept fixture. Its catalog and all three 
 
 - **Name:** New single-family home
 - **Description:** Build a detached, wood-framed single-family residence with typical site preparation, foundation, dry-in, mechanical/electrical/plumbing rough-in, finishes, and final inspection.
-- **Fixture-validation location:** Phoenix, Maricopa County, Arizona. This is the location anchor for validating these content fixtures, not a completed location-sampling frame or an event-rate claim. Gameplay location sampling remains subject to the location-frame and weighting work in Random events.
+- **Fixture-validation location:** Phoenix, Arizona. This is the location anchor for validating these content fixtures, not a gameplay location or an event-rate claim.
 - **Contract start:** Monday, March 1, 2027
 - **Contract duration/date:** 40 weekdays; Friday, April 23, 2027 is the 40th working date when the start date is working day 1.
 - **Baseline work week:** 5 days (Monday–Friday)
@@ -286,7 +291,7 @@ Each set adds the following zero-lag FS relationship for each of its four X acti
 
 **Fixture validation:** In every set, the common chain durations are 3 + 4 + 4 + 5 + 5 + 6 + 5 + 3 = 35 working days. The longest additional activity finishes by working day 33, so each set finishes on day 35 with exactly the eight C activities critical. Each set has 12 distinct activities, a 40-weekday contract, and an acyclic graph. Every single-day crash of a critical activity reduces the project finish by one working day and has a net cost of 1% of the contract budget after the saved general conditions. The three sets have equal base cost and are distinct by activity membership and relationship graph.
 
-The fixture's location anchor and event-target flags do not resolve the global location sampling frame or the uncalibrated material-delay, rework, and catastrophic-event rates. Those remain governed by the Random events section; no probability is inferred from this fixture.
+The fixture's location anchor and event-target flags do not make the fixture's generated activity estimates empirically validated. Gameplay weather rates come from the separate four-station NOAA frame in the Random events section; no event probability is inferred from this fixture.
 
 ## Outputs
 
@@ -318,9 +323,10 @@ Look: simple and clean, more polished than ThatPMGame. That means flat modern co
 - Sector, concept, activity-catalog, and validated activity-set data are stored as JavaScript objects inside `index.html`.
 - Best scores are saved in the browser's localStorage, so they're lost if the player clears their browser data.
 - The CPM, cost, event, and scoring rules are separate JavaScript functions that can be called from the browser console for validation.
-- **Hidden test mode:** `index.html?seed=123&speed=fast` sets the game seed (including sector-specific project/set draws) and runs the clock fast, so validation runs are quick and repeatable.
+- **Separate QA page:** `qa.html` embeds the player game in fast, seeded mode and exposes controlled weather injection and validation controls outside the player interface.
 - Repository files:
   - `index.html`: the game
+  - `qa.html`: developer-only test harness, separate from the player UI
   - `spec.md`: this spec
   - `README.md`: what it is, how to play, screenshots, link, contributions, sources
   - `AGENTS.md` / `CLAUDE.md`: team rules for every teammate's AI agent
@@ -376,10 +382,15 @@ The agent reviewed the spec on 2026-12-02 (no code written). The whole team deci
 | 17 | Rounding was defined only for budget points. | **Accept.** Whole dollars and whole points everywhere. |
 | 18 | Players need more time to review weekly progress, and auto-resume can interrupt that review. | **Change.** Normal workdays take 3 seconds (about 15 seconds per five-day week). Weekly reviews remain paused until the player clicks **Continue to next week**, including in fast-test mode. |
 | 19 | A 3-second workday still doesn't give players enough time to react to project changes. | **Change.** Normal workdays take 5 seconds (about 25 seconds per five-day week); weekly reviews still wait for the player's **Continue to next week** click. Fast-test mode remains fast. |
+| 20 | A 5-second workday still moves too quickly, and the untouched day-35 baseline earns 75 schedule points. | **Change.** Normal workdays take 10 seconds (50 seconds per five-day week). Schedule points start at 50 between the day-35 baseline and day-40 contract date, add 10 per working day before baseline, and subtract 10 per working day late beyond contract. This preserves 100 total points for an exact contract-date and exact-budget attempt. Weekly reviews remain player-controlled; fast-test mode remains fast. |
+| 21 | A 10-second workday is too long; a 20-second workweek is preferred. | **Change.** Normal workdays take 4 seconds (20 seconds per five-day week). Weekly reviews remain player-controlled; fast-test mode remains fast. |
+| 22 | Random events should be likely, but not guaranteed, during a project. | **Superseded.** The former 80% gameplay-tuned target was replaced by the source-backed, location- and month-specific NOAA weather proxy described above. |
 
 ### Subsequent event-design update
 
-On 2026-12-02, Andrew Rice requested a randomized U.S. location per scenario (shared by both attempts), location-sensitive event rates, and zero or more events with no weekly or per-attempt cap. This supersedes the single-roll and no-valid-target wording in suggestions 5 and 6, and the fixed Judgement Day probability in suggestion 7. A no-target event has no effect, but other valid events in that week may still occur. The game-ending event is now a real-world catastrophic site loss or evacuation, while the prior decision that it does not occur on attempt 2 is retained.
+On 2026-12-02, Andrew Rice requested a randomized U.S. location per scenario (shared by both attempts), location-sensitive event rates, and zero or more events with no weekly or per-attempt cap. This supersedes the single-roll and no-valid-target wording in suggestions 5 and 6, and the fixed Judgement Day probability in suggestion 7.
+
+On 2026-12-07, Andrew Rice approved an illustrative four-city NOAA weather frame, source-backed monthly weather-proxy rates, and disabling event types without supportable occurrence and consequence data. The four locations are uniformly sampled but are not nationally representative. A qualifying NOAA weather day delays one in-progress critical outdoor activity by one working day; this remains an explicitly disclosed proxy, not an observed construction shutdown. The earlier 80% gameplay target, material/rework/hazard/catastrophic event models, and player-facing test controls are no longer active. Controlled weather injection and fast-mode validation are isolated on `qa.html`.
 
 ### Subsequent sector and scenario-library update
 
@@ -407,27 +418,31 @@ Run these cases with working-time values measured from day 0, as defined in the 
    - **Source:** U.S. GAO, *Schedule Assessment Guide* (GAO-12-120G), [official PDF](https://www.gao.gov/assets/gao-12-120g.pdf), for CPM forward/backward passes, float, and FS/SS/FF relationship meanings. The expected dates above are independently calculated from this spec's equations.
 
 2. **Cost total and attempt score**
-   - **Inputs:** Contract duration 40 working days; budget $20,000; base cost $9,000; actual finish at working day 42; crash 2 working days at $300 per day; 2 edits at $250 each; event cost $1,200; general conditions $250 per working day; liquidated damages $400 per late working day.
-   - **Expected outputs:** (5-day work weeks, so working days = weekdays.) Attempt cost is $9,000 + $600 crashing + $500 change fees + $1,200 events + (42 × $250) general conditions + (2 × $400) liquidated damages = $22,600. The attempt is 2 working days late, so schedule points = 40. Budget variance = ($20,000 − $22,600) ÷ $20,000 × 100 = −13%; budget points clamp to 0. Attempt score = 40.
+   - **Inputs:** Contract duration 40 working days; baseline finish on working day 35; budget $20,000; base cost $9,000; actual finish at working day 42; crash 2 working days at $300 per day; 2 edits at $250 each; event cost $1,200; general conditions $250 per working day; liquidated damages $400 per late working day.
+   - **Expected outputs:** (5-day work weeks, so working days = weekdays.) Attempt cost is $9,000 + $600 crashing + $500 change fees + $1,200 events + (42 × $250) general conditions + (2 × $400) liquidated damages = $22,600. The attempt is 2 working days late to contract, so schedule points = 30. Budget variance = ($20,000 − $22,600) ÷ $20,000 × 100 = −13%; budget points clamp to 0. Attempt score = 30.
    - **Source:** The Cost rules and Scoring sections in this spec; the arithmetic is independently checked by hand.
 
 3. **Seeded event repeatability**
    - **Inputs:** Use the same committed sector and scenario-data fixtures (record their IDs with the test result), game seed 270, and no player edits. Run the same game twice, then compare each project's attempts 1 and 2.
-   - **Expected outputs:** Replaying the game seed in the same sector produces the same ordered 3 concept-and-activity-set combinations. The combinations are distinct within the game, though a concept may appear more than once with different sets. Each project's attempts reuse its selected activity set and U.S. location. Replaying each project's derived scenario seed produces the same ordered event records, including week, type, target, time impact, and cost impact. A valid run may have no events or multiple events in one week. Attempt 2 reuses the event stream except that the catastrophic site-loss or evacuation event is suppressed. Events with supported rates obey their source-backed rates and target eligibility; uncalibrated event types have no statistical frequency assertion.
-   - **Source:** The Random events section and its linked NOAA, USACE, FEMA, AGC, and rework sources. For weather and natural hazards, compare simulated frequencies with the documented location/date rates over a sufficiently large seeded sample; material-delay and rework frequency tests remain pending comparable event-count data.
+   - **Expected outputs:** Replaying the game seed in the same sector produces the same ordered 3 concept-and-activity-set combinations and locations. Both attempts reuse the selected location and produce the same weather outcome for each shared calendar date. Each daily outcome is a seeded Bernoulli draw using that location and month's qualifying-observation ratio. The weather proxy may produce no qualifying days or multiple days over a project; no target percentage is imposed. A generated day delays one in-progress critical outdoor activity by exactly one working day and adds no event cost; with no eligible activity, it has no schedule effect.
+   - **Source:** The monthly ratios and limits are documented in the Random events section and come from the specified NOAA GHCN-Daily observations. The delay effect and daily thresholds are disclosed game-model assumptions, not empirically measured construction stoppages.
 
 ### Property checks and edge cases
 
 - For every activity, EF = ES + duration and total float = LS − ES. Forward-pass dates respect all predecessor constraints and the player-set planned start; backward-pass dates use the most restrictive successor constraint.
 - Check multiple predecessors, multiple successors, tied critical paths, a terminal activity with no successors, positive float, and a planned start later than the logic-driven start.
 - Check that schedule and budget points stay between 0 and 100, attempt scores between 0 and 200, and final scores between 0 and 600. Include exact on-time/on-budget scoring (100 points), and inputs that exercise both score caps.
+- Check schedule scores: day 35 earns 50 points, day 34 earns 60, day 36 and contract day 40 each earn 50, day 30 reaches the 100-point cap, and one day late at day 41 earns 40. Confirm an exact contract-date and exact-budget attempt totals 100, while the unchanged day-35 baseline no longer receives 75 schedule points.
 - Check zero late days produce no liquidated damages, lengthening refunds 50% of the crash rate per working day added, and general conditions use weekdays from start to actual finish.
 - Check a finish on a Saturday or Sunday scores as the Friday before it, and weekend days worked are charged the overtime premium.
 - Check Planning-screen fees are charged once per net change at Start, and Reset returns to the baseline with $0 in fees.
 - Check an added relationship that would create a loop is refused, and nothing changes.
 - Check the crash balance rule: crashing one critical working day costs 0.5% to 1.5% of the budget after the general conditions it saves.
-- Exercise each event type with a controlled test draw, including its eligible target and allowed time/cost range. Confirm an event with no eligible target does nothing. Confirm the catastrophic site-loss or evacuation event ends the attempt with 0 points and never happens on attempt 2.
-- Confirm seeded event generation can produce zero events and multiple events in a week, with no fixed weekly or per-attempt cap. Validate empirical frequencies over a documented large sample only for event types with supported rates; do not assign sample-frequency targets to uncalibrated event types.
+- Use the separate QA page to inject a controlled weather event. Confirm it pauses the run, affects at most one in-progress critical outdoor activity by exactly one working day, adds no event cost, and has no schedule effect when no eligible activity is in progress. Confirm unsupported event types are rejected.
+- Confirm each game's three selected project locations are deterministic for the game seed and are drawn from the four documented stations. Confirm monthly probabilities equal qualifying observation days divided by valid observation days, and that repeated requests for a location/date return the same weather outcome.
+- Across a large seeded sample for each station and month, compare generated weather frequency with the documented monthly ratio using a binomial confidence bound; do not compare against an 80% target or present the proxy as a measured construction delay.
+- Across 500 Phoenix scenario seeds over 35 Monday–Friday workdays starting March 1, 2027, confirm the test sample contains both zero-event and multiple-event projects.
+- Confirm weather-proxy events can be absent or occur multiple times in one project, are repeatable for shared calendar dates across attempts, and that the same date does not generate duplicate events if the attempt is paused and resumed.
 - Once scenario data are written, verify each scenario has 12 to 15 activities, finishes on working day 35 before edits or events, and has exactly 8 critical activities.
 - Verify the scenario library has 4 sectors, 4 distinct concepts per sector, and exactly 3 distinct activity-set variants per concept (48 combinations total). Each concept's candidate catalog has more than 15 compatible activities, and each variant contains 12 to 15 distinct activities sampled from that catalog.
 - Validate all 48 activity-set fixtures independently: each has a valid relationship graph with no loops, exactly 8 critical activities, a baseline finish on working day 35, a 40-weekday contract, and the required crash balance.

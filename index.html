@@ -315,12 +315,20 @@
       background: white;
       border: 1px solid var(--line);
       border-radius: 14px;
+      color: var(--ink);
+      cursor: pointer;
+      display: block;
+      font: inherit;
       min-height: 145px;
       padding: 18px;
+      text-align: left;
       transition: border-color 120ms ease, transform 120ms ease;
+      width: 100%;
     }
 
     .sector-card:hover { border-color: #afc8b7; transform: translateY(-2px); }
+    .sector-card[aria-pressed="true"] { border-color: #7fa38b; box-shadow: 0 0 0 2px #e3eee6; }
+    .sector-card:focus-visible { outline: 3px solid #8bb79a; outline-offset: 3px; }
     .sector-icon {
       align-items: center;
       background: #eef4ef;
@@ -335,7 +343,7 @@
       width: 34px;
     }
 
-    .sector-card h3 { margin-bottom: 6px; }
+    .sector-name { display: block; font-size: 15px; font-weight: 750; margin-bottom: 6px; }
     .score-placeholder { color: var(--muted); font-size: 12px; }
 
     .page-heading {
@@ -705,7 +713,6 @@
 
     .pause-overlay[hidden] { display: none; }
     .pause-dialog { background: white; border-radius: 16px; box-shadow: var(--shadow); max-width: none; padding: 18px; pointer-events: auto; width: 100%; }
-    .event-test-controls { border-top: 1px solid var(--line); margin-top: 13px; padding-top: 12px; }
     .event-log-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
     .event-log-list li { border-left: 2px solid #8da99a; color: var(--muted); font-size: 11px; padding-left: 9px; }
     .running-edit-note { color: var(--muted); font-size: 10px; }
@@ -796,7 +803,7 @@
       </span>
     </a>
     <div class="top-actions">
-      <span class="mockup-pill"><span class="mockup-dot" aria-hidden="true"></span>Core prototype · event calibration pending</span>
+      <span class="mockup-pill"><span class="mockup-dot" aria-hidden="true"></span>Learning simulation · NOAA weather proxy</span>
       <button class="button button-quiet button-small" type="button" data-go="how-to">How to play <span aria-hidden="true">↗</span></button>
     </div>
   </header>
@@ -818,7 +825,7 @@
           <h1 id="home-title">Plan the work.<br>Protect the finish.</h1>
           <p class="lead">Build a practical schedule, respond to surprises, and see how your decisions affect the project finish and budget.</p>
           <div class="button-row">
-            <button class="button button-primary" type="button" data-go="planning">Play a project <span aria-hidden="true">→</span></button>
+            <button class="button button-primary" id="start-game" type="button">Play a project <span aria-hidden="true">→</span></button>
             <button class="button button-secondary" type="button" data-go="how-to">How to play</button>
           </div>
         </div>
@@ -847,28 +854,28 @@
       </div>
 
       <div class="sector-grid">
-        <article class="sector-card">
+        <button class="sector-card" type="button" data-sector="Residential" aria-pressed="true">
           <span class="sector-icon" aria-hidden="true">R</span>
-          <h3>Residential</h3>
-          <span class="score-placeholder">Best score · Not played</span>
-        </article>
-        <article class="sector-card">
+          <span class="sector-name">Residential</span>
+          <span class="score-placeholder" id="sector-best-residential">Best score · Not played</span>
+        </button>
+        <button class="sector-card" type="button" data-sector="Commercial" aria-pressed="false">
           <span class="sector-icon" aria-hidden="true">C</span>
-          <h3>Commercial</h3>
-          <span class="score-placeholder">Best score · Not played</span>
-        </article>
-        <article class="sector-card">
+          <span class="sector-name">Commercial</span>
+          <span class="score-placeholder" id="sector-best-commercial">Best score · Not played</span>
+        </button>
+        <button class="sector-card" type="button" data-sector="Industrial" aria-pressed="false">
           <span class="sector-icon" aria-hidden="true">I</span>
-          <h3>Industrial</h3>
-          <span class="score-placeholder">Best score · Not played</span>
-        </article>
-        <article class="sector-card">
+          <span class="sector-name">Industrial</span>
+          <span class="score-placeholder" id="sector-best-industrial">Best score · Not played</span>
+        </button>
+        <button class="sector-card" type="button" data-sector="Heavy civil" aria-pressed="false">
           <span class="sector-icon" aria-hidden="true">H</span>
-          <h3>Heavy civil</h3>
-          <span class="score-placeholder">Best score · Not played</span>
-        </article>
+          <span class="sector-name">Heavy civil</span>
+          <span class="score-placeholder" id="sector-best-heavy-civil">Best score · Not played</span>
+        </button>
       </div>
-      <p class="footer-note">Sector selection and saved progress are not active; Planning calculates estimates for the selected fixture.</p>
+      <p class="footer-note" id="home-sector-status">Residential selected. Choose a sector, then play the three seeded projects.</p>
     </section>
 
     <section class="screen" id="how-to" role="tabpanel" aria-labelledby="how-title" hidden>
@@ -910,16 +917,16 @@
         <article class="card lesson-card">
           <span class="lesson-number">05</span>
           <h3>Adapt as work progresses</h3>
-          <p>Calibrated random events are disabled while their occurrence rates are unresolved. Fast-test mode supports explicit manual event injections to check the pause and impact flow.</p>
-          <p class="small muted" style="margin-top: 10px">Manual test events do not represent real-world probabilities.</p>
+          <p>Each project draws one of four illustrative U.S. locations; this small frame is not nationally representative. NOAA daily observations from 2016 through 2025 inform the local weather proxy. A day qualifies at 0.10 inches of precipitation or 1.0 inch of snowfall and can add one working day to critical outdoor work.</p>
+          <p>Weather observations do not verify construction stoppages, and independent daily draws do not reproduce storm clustering, so this is an educational proxy. Other event types remain disabled without supported project-level rates. Project schedules and costs are teaching scenarios, not bids; 15 concepts use generated provisional estimates.</p>
         </article>
         <article class="card lesson-card">
           <span class="lesson-number">06</span>
           <h3>Finish on time and on budget</h3>
-          <p>Your attempt combines schedule points and budget points. The better of two attempts counts for each project, and the three project scores make up the final score.</p>
+          <p>Schedule points start at 50 when you finish between the working-day 35 baseline and the day-40 contract date. Each working day before baseline adds 10 points; each working day late beyond the contract date subtracts 10 points. Scores are capped at 0–100. Budget points still reflect your final cost, and the better of two attempts counts for each project.</p>
         </article>
       </div>
-      <div class="callout">Planning estimates the selected fixture. Runs use the workday clock, weekly pauses, scoring, and retry flow; random events remain disabled pending calibration.</div>
+      <div class="callout">Planning estimates the selected fixture. NOAA observations drive a disclosed weather-condition proxy, not measured construction stoppages; other event types remain disabled. Normal runs advance every 4 seconds per working day, or 20 seconds per five-day workweek; weekly pauses still require your click.</div>
     </section>
 
     <section class="screen" id="planning" role="tabpanel" aria-labelledby="planning-title" hidden>
@@ -931,7 +938,7 @@
         </div>
         <div class="heading-actions">
           <div class="variant-picker">
-            <label for="activity-set-select">Activity-set variant</label>
+            <label for="activity-set-select">Selected activity-set variant</label>
             <select class="select-control" id="activity-set-select" aria-describedby="fixture-status">
               <option value="SFH-01">SFH-01 · Site setup</option>
               <option value="SFH-02">SFH-02 · Foundation details</option>
@@ -945,7 +952,7 @@
       </div>
 
       <div class="stat-grid">
-        <article class="card stat-card"><div class="stat-label">Project location</div><div class="stat-value" id="fixture-location">Phoenix, Arizona</div><div class="stat-note" id="fixture-county">Maricopa County</div></article>
+        <article class="card stat-card"><div class="stat-label">Project location</div><div class="stat-value" id="fixture-location">Phoenix, Arizona</div><div class="stat-note" id="fixture-weather-station">NOAA station USW00023183</div></article>
         <article class="card stat-card"><div class="stat-label">Contract start</div><div class="stat-value" id="fixture-start-date">Mon, Mar 1, 2027</div><div class="stat-note">Calendar date</div></article>
         <article class="card stat-card"><div class="stat-label">Contract date</div><div class="stat-value" id="fixture-contract-date">Fri, Apr 23, 2027</div><div class="stat-note" id="fixture-contract-duration">40 weekdays</div></article>
         <article class="card stat-card"><div class="stat-label">Contract budget</div><div class="stat-value" id="fixture-budget">$100,000</div><div class="stat-note">Baseline fixture value</div></article>
@@ -1026,7 +1033,7 @@
               <div class="cost-line"><span>General conditions</span><strong id="plan-general-conditions">—</strong></div>
               <div class="cost-line"><span>Liquidated damages</span><strong id="plan-liquidated-damages">—</strong></div>
               <div class="cost-line cost-total"><span>Estimated total</span><strong id="plan-total-cost">—</strong></div>
-              <div class="cost-line"><span>Schedule points</span><strong id="plan-schedule-points">— / 100</strong></div>
+              <div class="cost-line"><span>Schedule points vs. baseline</span><strong id="plan-schedule-points">— / 100</strong></div>
               <div class="cost-line"><span>Budget points</span><strong id="plan-budget-points">— / 100</strong></div>
               <div class="cost-line cost-total"><span>Attempt estimate</span><strong id="plan-attempt-score">— / 200</strong></div>
             </div>
@@ -1051,7 +1058,7 @@
 
       <div class="run-status">
         <span class="pulse-dot" id="run-pulse" aria-hidden="true"></span>
-        <div><strong class="small" id="run-state-heading">Ready to run</strong><div class="micro" id="run-state-detail">Start the attempt from Planning to begin the workday clock.</div></div>
+        <div><strong class="small" id="run-state-heading">Ready to run</strong><div class="micro" id="run-state-detail">Start the attempt from Planning; each working day takes 4 seconds.</div></div>
         <span class="tag" id="run-day-counter" style="margin-left: auto">Day 0</span>
       </div>
 
@@ -1097,22 +1104,8 @@
           </section>
           <section class="card side-panel">
             <h3>Event log</h3>
-            <p class="micro muted" id="event-calibration-note">Calibrated event rates are not available; random events are disabled.</p>
+            <p class="micro muted" id="event-calibration-note">NOAA historical-weather proxy. Qualifying rain or snow conditions are not verified construction stoppages; other event types are disabled.</p>
             <ul class="event-log-list" id="running-event-log" aria-live="polite"></ul>
-            <div class="event-test-controls" id="event-test-controls" hidden>
-              <label class="micro" for="test-event-type">Test-only controlled event</label>
-              <div class="button-row">
-                <select class="edit-select" id="test-event-type" aria-label="Controlled test event">
-                  <option value="weather">Weather delay</option>
-                  <option value="material">Material delay</option>
-                  <option value="rework">Rework</option>
-                  <option value="hazard">Regional hazard disruption</option>
-                  <option value="catastrophic">Catastrophic site loss</option>
-                </select>
-                <button class="button button-secondary button-small" type="button" id="inject-test-event">Inject</button>
-              </div>
-              <p class="micro muted" style="margin-bottom: 0">No probabilities are assigned to these manual test events.</p>
-            </div>
           </section>
         </aside>
       </div>
@@ -1149,7 +1142,7 @@
       <div class="results-grid">
         <article class="card result-card"><div class="stat-label">Forecast finish</div><div class="stat-value" id="result-finish">Not calculated</div><div class="stat-note" id="result-finish-note">Compared with contract date</div></article>
         <article class="card result-card"><div class="stat-label">Total cost</div><div class="stat-value" id="result-total-cost">Not calculated</div><div class="stat-note">Contract budget · $100,000</div></article>
-        <article class="card result-card"><div class="stat-label">Schedule points</div><div class="stat-value" id="result-schedule-points">— / 100</div><div class="stat-note">Early or late finish</div></article>
+        <article class="card result-card"><div class="stat-label">Schedule points</div><div class="stat-value" id="result-schedule-points">— / 100</div><div class="stat-note">Baseline bonus; contract-late penalty</div></article>
         <article class="card result-card"><div class="stat-label">Budget points</div><div class="stat-value" id="result-budget-points">— / 100</div><div class="stat-note">Over or under budget</div></article>
         <article class="card result-card"><div class="stat-label">Attempt score</div><div class="stat-value" id="result-attempt-score">— / 200</div><div class="stat-note">Schedule points + budget points</div></article>
       </div>
@@ -1170,7 +1163,7 @@
           </div>
         </section>
         <section class="card panel">
-          <div class="panel-heading"><div><h2>Event log</h2><p class="small muted" style="margin: 0">Impact by week and activity</p></div></div>
+          <div class="panel-heading"><div><h2>Event log</h2><p class="small muted" style="margin: 0">Impacts by date, location, and activity</p></div></div>
           <ul class="event-log-list" id="results-event-log" aria-live="polite"></ul>
           <div class="button-row" style="margin-top: 18px">
             <button class="button button-primary" type="button" id="retry-attempt">Try again</button>
@@ -1184,7 +1177,7 @@
     <section class="screen" id="final-score" role="tabpanel" aria-labelledby="final-title" hidden>
       <div class="page-heading">
         <div>
-          <p class="eyebrow">All activity sets complete</p>
+          <p class="eyebrow">All selected projects complete</p>
           <h1 id="final-title">Your final score</h1>
           <p class="muted" style="margin: 0">Scores update after both attempts for each available activity set.</p>
         </div>
@@ -1194,7 +1187,7 @@
       <div class="final-score-hero">
         <p class="eyebrow">Total score</p>
         <div class="final-score">— <span style="font-size: .35em; letter-spacing: 0">/ 600</span></div>
-        <p style="color: #d7e7dc; margin: 0">Best attempt per activity set; each score is out of 200 points.</p>
+        <p style="color: #d7e7dc; margin: 0">Best attempt per project; each score is out of 200 points.</p>
       </div>
 
       <div class="project-score-grid">
@@ -1226,13 +1219,13 @@
   </main>
 
   <script>
+    (function () {
     const residentialSingleFamily = {
       contentSeed: "20261206",
       project: {
         name: "New single-family home",
         description: "Residential · New single-family home",
-        location: "Phoenix, Arizona",
-        county: "Maricopa County",
+        location: "Assigned at game start",
         startDate: "Mon, Mar 1, 2027",
         contractDate: "Fri, Apr 23, 2027",
         startDateISO: "2027-03-01",
@@ -1240,6 +1233,7 @@
         budget: "$100,000",
         budgetAmount: 100000,
         baselineFinish: "Working day 35",
+        baselineFinishWorkingDay: 35,
         baselineFinishDate: "Fri, Apr 16, 2027",
         baselineCost: "$95,000",
         criticalActivityCount: "8 activities",
@@ -1320,10 +1314,381 @@
       ]
     };
 
+    const fixtureContentSeed = 20261207;
+    const expandedConceptDefinitions = [
+      {
+        id: "TOWN", sector: "Residential", name: "Townhouse row", scope: "townhouse units", costScale: 1.2,
+        core: [
+          "Mobilize the townhouse site and coordinate adjacent units",
+          "Clear building footprints and install erosion controls",
+          "Excavate shared foundations and underground services",
+          "Form and reinforce continuous footings",
+          "Place foundations and construct slab-on-grade",
+          "Frame party walls, floors, and townhouse roofs",
+          "Install building enclosure and MEP rough-ins",
+          "Complete unit finishes, inspections, and turnover"
+        ]
+      },
+      {
+        id: "APT", sector: "Residential", name: "Low-rise apartment building", scope: "apartment building", costScale: 1.6,
+        core: [
+          "Mobilize the apartment site and establish temporary services",
+          "Clear, grub, and rough-grade the building pad",
+          "Excavate and install underground building services",
+          "Form, reinforce, and inspect foundations",
+          "Place foundations and structural ground-floor slab",
+          "Erect the apartment structure and dry in the roof",
+          "Install vertical MEP systems and complete rough-in inspections",
+          "Finish units and common areas; complete final inspections"
+        ]
+      },
+      {
+        id: "REN", sector: "Residential", name: "Occupied-home addition and renovation", scope: "occupied-home renovation", costScale: 1.1,
+        core: [
+          "Protect occupied areas and establish temporary facilities",
+          "Complete selective demolition and hazardous-material clearance",
+          "Excavate and build the addition foundation",
+          "Frame the addition and connect structural openings",
+          "Install roofing, windows, and weather barrier",
+          "Complete electrical, plumbing, and HVAC rough-ins",
+          "Close walls and install interior finishes",
+          "Complete inspections, punch list, and owner turnover"
+        ]
+      },
+      {
+        id: "RETAIL", sector: "Commercial", name: "Retail tenant improvement", scope: "retail tenant space", costScale: 1.25,
+        core: [
+          "Verify existing conditions and protect adjacent tenants",
+          "Remove existing finishes and non-load-bearing partitions",
+          "Lay out new partitions and install metal-stud framing",
+          "Install plumbing rough-in and branch connections",
+          "Install electrical rough-in, lighting feeds, and HVAC ductwork",
+          "Inspect above-ceiling work and close partitions",
+          "Install ceilings, paint, and flooring",
+          "Install fixtures and complete inspections and punch list"
+        ]
+      },
+      {
+        id: "OFFICE", sector: "Commercial", name: "Office tenant fit-out", scope: "office tenant suite", costScale: 1.35,
+        core: [
+          "Survey the existing office suite and protect common areas",
+          "Remove designated partitions, ceilings, and floor finishes",
+          "Lay out and frame new office and meeting-room partitions",
+          "Install plumbing rough-in for break rooms and restrooms",
+          "Install electrical, data pathways, and HVAC distribution",
+          "Inspect above-ceiling systems and close walls",
+          "Install ceilings, paint, flooring, and millwork",
+          "Commission systems and complete tenant punch list"
+        ]
+      },
+      {
+        id: "REST", sector: "Commercial", name: "Restaurant build-out", scope: "restaurant space", costScale: 1.4,
+        core: [
+          "Verify base-building conditions and protect shared spaces",
+          "Remove existing finishes and prepare the restaurant footprint",
+          "Frame kitchen, dining, and service-area partitions",
+          "Install kitchen plumbing, grease waste, and gas rough-in",
+          "Install electrical, fire protection, and kitchen exhaust systems",
+          "Inspect rough-ins and install washable wall and ceiling finishes",
+          "Install kitchen equipment, dining finishes, and lighting",
+          "Complete health, fire, and building inspections for turnover"
+        ]
+      },
+      {
+        id: "CLINIC", sector: "Commercial", name: "Outpatient medical clinic fit-out", scope: "outpatient clinic suite", costScale: 1.6,
+        core: [
+          "Verify existing conditions and protect occupied building areas",
+          "Remove selected partitions and prepare clinic rooms",
+          "Frame exam rooms, treatment areas, and support spaces",
+          "Install medical-gas, plumbing, and specialty drainage rough-ins",
+          "Install electrical, data, HVAC, and fire-protection systems",
+          "Inspect above-ceiling work and close partitions",
+          "Install clinical casework, resilient flooring, and finishes",
+          "Test systems and complete life-safety and owner inspections"
+        ]
+      },
+      {
+        id: "CMU", sector: "Industrial", name: "Single-story CMU industrial storage building", scope: "CMU storage building", costScale: 1.5,
+        core: [
+          "Survey and stake the building footprint",
+          "Clear and grub the building pad",
+          "Excavate footing trenches and install under-slab services",
+          "Form, reinforce, inspect, and pour concrete footings",
+          "Backfill and install the slab base and vapor retarder",
+          "Place the slab-on-grade and lay reinforced CMU walls",
+          "Erect roof joists and install roofing and flashing",
+          "Install building systems and complete final inspections"
+        ]
+      },
+      {
+        id: "WHSE", sector: "Industrial", name: "Distribution warehouse", scope: "distribution warehouse", costScale: 2,
+        core: [
+          "Survey the warehouse footprint and establish site controls",
+          "Clear, grub, and proof-roll the warehouse pad",
+          "Install underground utilities and building service laterals",
+          "Construct foundations and dock-wall support structure",
+          "Place the warehouse slab-on-grade",
+          "Erect the structural frame and install roof decking",
+          "Install wall panels, dock equipment, and building systems",
+          "Commission warehouse systems and complete inspections"
+        ]
+      },
+      {
+        id: "MFG", sector: "Industrial", name: "Light manufacturing facility", scope: "light manufacturing facility", costScale: 1.8,
+        core: [
+          "Survey the manufacturing site and establish temporary utilities",
+          "Prepare the building pad and coordinate equipment access",
+          "Install foundations and below-slab process-service sleeves",
+          "Construct the structural frame and equipment support steel",
+          "Place the production slab and install the building envelope",
+          "Install power distribution, HVAC, and process utilities",
+          "Set production equipment and complete system connections",
+          "Test production systems and complete occupancy inspections"
+        ]
+      },
+      {
+        id: "FOOD", sector: "Industrial", name: "Food-processing facility", scope: "food-processing facility", costScale: 2.1,
+        core: [
+          "Survey the food-processing site and establish sanitary controls",
+          "Prepare the building pad and install underground services",
+          "Construct foundations and below-slab process drains",
+          "Erect the structural frame and install insulated wall panels",
+          "Install food-grade floors, drains, and roof systems",
+          "Install process piping, refrigeration, and electrical systems",
+          "Set production equipment and complete sanitary connections",
+          "Validate systems and complete health and building inspections"
+        ]
+      },
+      {
+        id: "PARK", sector: "Heavy civil", name: "Parking lot and site utilities", scope: "parking lot and site utilities", costScale: 1.4,
+        core: [
+          "Survey and stake utility and paving limits",
+          "Install erosion controls and clear the site",
+          "Excavate and rough-grade the site subgrade",
+          "Install storm-drain pipes, inlets, and manholes",
+          "Install water services and inspect underground utilities",
+          "Backfill trenches and compact pavement subgrade",
+          "Place aggregate base, curb, and asphalt courses",
+          "Install markings and signs; restore and inspect the site"
+        ]
+      },
+      {
+        id: "ROAD", sector: "Heavy civil", name: "Roadway widening", scope: "roadway widening", costScale: 2,
+        core: [
+          "Survey roadway limits and establish traffic control",
+          "Clear roadside areas and relocate identified utilities",
+          "Excavate widening limits and prepare embankment",
+          "Install drainage extensions and subgrade improvements",
+          "Place and compact aggregate base for the widened roadway",
+          "Construct curb, barriers, and roadway structures",
+          "Place asphalt lifts and install traffic-control devices",
+          "Complete striping, restoration, and roadway acceptance"
+        ]
+      },
+      {
+        id: "BRIDGE", sector: "Heavy civil", name: "Bridge replacement", scope: "bridge replacement", costScale: 2.8,
+        core: [
+          "Survey the bridge corridor and establish detour controls",
+          "Clear the work zone and remove the existing bridge",
+          "Excavate abutments and construct foundation elements",
+          "Build abutments, piers, and bearing seats",
+          "Erect girders and install the bridge deck formwork",
+          "Place the deck and install waterproofing and barriers",
+          "Construct approaches and connect roadway utilities",
+          "Complete load checks, striping, and final acceptance"
+        ]
+      },
+      {
+        id: "WATER", sector: "Heavy civil", name: "Water-main replacement", scope: "water-main replacement", costScale: 1.6,
+        core: [
+          "Survey the water-main corridor and locate existing utilities",
+          "Establish traffic control and open the replacement trench",
+          "Excavate the trench and prepare pipe bedding",
+          "Install water-main pipe and restrained joints",
+          "Install valves, hydrants, and service connections",
+          "Complete pressure testing and disinfect the new main",
+          "Connect the replacement main and restore service",
+          "Backfill, restore pavement, and complete final acceptance"
+        ]
+      }
+    ];
+    const optionalTaskTemplates = {
+      Residential: [
+        "Survey and stake {scope} work areas",
+        "Install temporary access for {scope}",
+        "Protect adjacent properties during {scope}",
+        "Install underground service branches for {scope}",
+        "Complete inspections for {scope}",
+        "Install exterior openings and weather barriers for {scope}",
+        "Build equipment pads and supports for {scope}",
+        "Restore grading disturbed by {scope}",
+        "Install fire separation and blocking for {scope}",
+        "Set cabinets and trim for {scope}",
+        "Construct walks and service approaches for {scope}",
+        "Complete closeout records for {scope}"
+      ],
+      Commercial: [
+        "Survey existing conditions for {scope}",
+        "Protect occupied and shared areas during {scope}",
+        "Coordinate temporary shutdowns for {scope}",
+        "Install temporary access controls for {scope}",
+        "Complete specialty inspections for {scope}",
+        "Install equipment supports for {scope}",
+        "Restore finishes disturbed by {scope}",
+        "Label and test systems serving {scope}",
+        "Coordinate owner and vendor access for {scope}",
+        "Install safety signage for {scope}",
+        "Complete punch-list work for {scope}",
+        "Compile turnover records for {scope}"
+      ],
+      Industrial: [
+        "Survey equipment clearances for {scope}",
+        "Install temporary utility protection for {scope}",
+        "Prepare heavy-equipment access for {scope}",
+        "Install secondary service connections for {scope}",
+        "Inspect and test systems serving {scope}",
+        "Install equipment anchors for {scope}",
+        "Restore work areas disturbed by {scope}",
+        "Label and document industrial systems for {scope}",
+        "Coordinate vendor access for {scope}",
+        "Install guards and safety barriers for {scope}",
+        "Complete operator punch-list work for {scope}",
+        "Compile commissioning records for {scope}"
+      ],
+      "Heavy civil": [
+        "Survey and set control for {scope}",
+        "Install traffic control for {scope}",
+        "Locate and protect utilities for {scope}",
+        "Prepare temporary access for {scope}",
+        "Inspect and test work completed for {scope}",
+        "Install drainage tie-ins for {scope}",
+        "Restore disturbed areas around {scope}",
+        "Coordinate material delivery for {scope}",
+        "Install permanent signs for {scope}",
+        "Document as-built conditions for {scope}",
+        "Install roadside and work-zone safety measures for {scope}",
+        "Complete environmental closeout for {scope}"
+      ]
+    };
+    const coreDurations = [3, 4, 4, 5, 5, 6, 5, 3];
+    const coreBaseCosts = [1000, 5000, 8000, 10000, 7000, 18000, 5000, 2000];
+    const optionalDurations = [2, 2, 3, 2, 3, 1, 2, 3, 2, 2, 1, 3];
+    const costText = (amount) => `$${amount.toLocaleString("en-US")}`;
+
+    function buildExpandedProject(definition) {
+      const scale = definition.costScale;
+      const templates = optionalTaskTemplates[definition.sector];
+      if (!templates || definition.core.length !== 8 || templates.length !== 12) {
+        throw new Error(`Incomplete activity catalog definition: ${definition.id}`);
+      }
+      const catalog = [
+        ...definition.core.map((name, index) => ({
+          id: `C${String(index + 1).padStart(2, "0")}`,
+          name,
+          duration: coreDurations[index],
+          minimumDuration: coreDurations[index] - 1,
+          baseCost: Math.round(coreBaseCosts[index] * scale),
+          crashCostPerDay: Math.round(2000 * scale),
+          outdoor: index < 6
+        })),
+        ...templates.map((template, index) => ({
+          id: `X${String(index + 1).padStart(2, "0")}`,
+          name: template.replace("{scope}", definition.scope),
+          duration: optionalDurations[index],
+          minimumDuration: Math.max(1, optionalDurations[index] - 1),
+          baseCost: Math.round(1000 * scale),
+          crashCostPerDay: optionalDurations[index] > 1 ? Math.round(500 * scale) : 0,
+          outdoor: index < 5
+        }))
+      ];
+      const random = makeSeededRandom(deriveSeed(fixtureContentSeed, definition.id));
+      const optionalIds = catalog.slice(8).map((activity) => activity.id);
+      for (let index = optionalIds.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(random() * (index + 1));
+        [optionalIds[index], optionalIds[swapIndex]] = [optionalIds[swapIndex], optionalIds[index]];
+      }
+      const commonRelationships = Array.from({ length: 7 }, (_value, index) => ({
+        predecessor: `C${String(index + 1).padStart(2, "0")}`,
+        successor: `C${String(index + 2).padStart(2, "0")}`,
+        type: "FS",
+        lag: 0,
+        strength: "Hard"
+      }));
+      const sets = Array.from({ length: 3 }, (_value, setIndex) => {
+        const activityIds = optionalIds.slice(setIndex * 4, setIndex * 4 + 4);
+        const additionalRelationships = activityIds.map((id) => {
+          const activityIndex = Number(id.slice(1)) - 1;
+          return {
+            predecessor: `C${String(1 + activityIndex % 5).padStart(2, "0")}`,
+            successor: id,
+            type: "FS",
+            lag: 0,
+            strength: activityIndex % 3 === 0 ? "Hard" : "Soft"
+          };
+        });
+        return {
+          id: `${definition.id}-${String(setIndex + 1).padStart(2, "0")}`,
+          name: `Work package ${setIndex + 1}`,
+          activityIds: [...catalog.slice(0, 8).map((activity) => activity.id), ...activityIds],
+          additionalRelationships
+        };
+      });
+      const budgetAmount = Math.round(100000 * scale);
+      const generalConditionsRate = Math.round(1000 * scale);
+      const overtimePremiumRate = Math.round(500 * scale);
+      const liquidatedDamagesRate = Math.round(1000 * scale);
+      return {
+        conceptId: definition.id,
+        sector: definition.sector,
+        contentSeed: fixtureContentSeed,
+        project: {
+          name: definition.name,
+          description: `${definition.sector} · ${definition.name}`,
+          location: "Assigned at game start",
+          startDate: "Mon, Mar 1, 2027",
+          contractDate: "Fri, Apr 23, 2027",
+          startDateISO: "2027-03-01",
+          contractDuration: "40 weekdays",
+          budget: costText(budgetAmount),
+          budgetAmount,
+          baselineFinish: "Working day 35",
+          baselineFinishWorkingDay: 35,
+          baselineFinishDate: "Fri, Apr 16, 2027",
+          baselineCost: costText(Math.round(95000 * scale)),
+          criticalActivityCount: "8 activities",
+          generalConditions: `${costText(generalConditionsRate)} / weekday`,
+          generalConditionsRate,
+          overtimePremium: `${costText(overtimePremiumRate)} / weekend day`,
+          overtimePremiumRate,
+          liquidatedDamages: `${costText(liquidatedDamagesRate)} / late weekday`,
+          liquidatedDamagesRate,
+          changeFee: "$250 / edit",
+          changeFeeAmount: 250
+        },
+        commonRelationships,
+        catalog,
+        sets
+      };
+    }
+
+    residentialSingleFamily.conceptId = "SFH";
+    residentialSingleFamily.sector = "Residential";
+    const projectLibrary = [
+      residentialSingleFamily,
+      ...expandedConceptDefinitions.map(buildExpandedProject)
+    ];
+    const sectorNames = ["Residential", "Commercial", "Industrial", "Heavy civil"];
+    const projectsById = new Map(projectLibrary.map((project) => [project.conceptId, project]));
+    const projectCombinationsById = new Map(
+      projectLibrary.flatMap((project) => project.sets.map((set) => [`${project.conceptId}:${set.id}`, { project, set }]))
+    );
     const screens = Array.from(document.querySelectorAll(".screen"));
     const tabs = Array.from(document.querySelectorAll("[data-screen]"));
-    const activityById = new Map(residentialSingleFamily.catalog.map((activity) => [activity.id, activity]));
+    let activityById = new Map();
+    let selectedSector = "Residential";
+    let activeProject = residentialSingleFamily;
     let activeSet = null;
+    let activeLocation = null;
     let baselinePlan = null;
     let currentPlan = null;
     let currentSchedule = null;
@@ -1339,7 +1704,6 @@
     const gameSeed = requestedSeed === null
       ? Math.floor(Math.random() * 0x7fffffff)
       : Number(requestedSeed) >>> 0;
-    const projectSetIds = residentialSingleFamily.sets.map((set) => set.id);
     let gameState = null;
 
     function getRequiredElement(id) {
@@ -1369,10 +1733,18 @@
       return hash >>> 0;
     }
 
+    function mixSeed(seed) {
+      let value = seed >>> 0;
+      value = Math.imul(value ^ (value >>> 16), 0x7feb352d);
+      value = Math.imul(value ^ (value >>> 15), 0x846ca68b);
+      return (value ^ (value >>> 16)) >>> 0;
+    }
+
     function drawProjectSets(seed, firstSetId) {
-      if (!projectSetIds.includes(firstSetId)) throw new Error(`Unknown activity set: ${firstSetId}`);
+      const project = projectLibrary.find((item) => item.sets.some((set) => set.id === firstSetId));
+      if (!project) throw new Error(`Unknown activity set: ${firstSetId}`);
       const random = makeSeededRandom(seed);
-      const remaining = projectSetIds.filter((id) => id !== firstSetId);
+      const remaining = project.sets.map((set) => set.id).filter((id) => id !== firstSetId);
       for (let index = remaining.length - 1; index > 0; index -= 1) {
         const swapIndex = Math.floor(random() * (index + 1));
         [remaining[index], remaining[swapIndex]] = [remaining[swapIndex], remaining[index]];
@@ -1380,20 +1752,128 @@
       return [firstSetId, ...remaining];
     }
 
-    function generateEventStream(seed) {
-      if (!Number.isInteger(seed)) throw new TypeError("Event stream seed must be a whole number");
-      return { seed: seed >>> 0, events: [], calibratedTypes: [] };
+    function drawProjectCombos(seed, sector) {
+      if (!Number.isInteger(seed)) throw new TypeError("Game seed must be a whole number");
+      if (!sectorNames.includes(sector)) throw new Error(`Unknown construction sector: ${sector}`);
+      const combinations = projectLibrary
+        .filter((project) => project.sector === sector)
+        .flatMap((project) => project.sets.map((set) => ({
+          conceptId: project.conceptId,
+          setId: set.id
+        })));
+      const random = makeSeededRandom(deriveSeed(seed, `project-selection:${sector}`));
+      for (let index = combinations.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(random() * (index + 1));
+        [combinations[index], combinations[swapIndex]] = [combinations[swapIndex], combinations[index]];
+      }
+      return combinations.slice(0, 3);
     }
 
-    function startNewGame(firstSetId, seed = gameSeed) {
-      const projectQueue = drawProjectSets(seed, firstSetId);
+    const weatherLocationFrame = [
+      { id: "phoenix", city: "Phoenix", state: "Arizona", stationId: "USW00023183", monthlyCounts: [[21, 310], [20, 283], [17, 310], [4, 300], [0, 310], [5, 300], [17, 310], [25, 310], [12, 300], [13, 310], [10, 300], [21, 310]] },
+      { id: "atlanta", city: "Atlanta", state: "Georgia", stationId: "USW00013874", monthlyCounts: [[80, 310], [67, 283], [76, 310], [52, 300], [63, 310], [82, 300], [76, 310], [77, 310], [39, 300], [42, 310], [50, 300], [67, 310]] },
+      { id: "seattle", city: "Seattle", state: "Washington", stationId: "USW00024233", monthlyCounts: [[131, 310], [109, 283], [108, 310], [76, 300], [50, 310], [42, 300], [10, 310], [15, 310], [42, 300], [85, 310], [136, 300], [140, 310]] },
+      { id: "minneapolis", city: "Minneapolis", state: "Minnesota", stationId: "USW00014922", monthlyCounts: [[30, 310], [36, 283], [51, 310], [71, 300], [71, 310], [70, 300], [64, 310], [80, 310], [50, 300], [47, 310], [36, 300], [50, 310]] }
+    ];
+    const weatherProxySource = "NOAA GHCN-Daily observations, 2016–2025";
+    const weatherProxyRainThresholdInches = 0.10;
+    const weatherProxySnowThresholdInches = 1.0;
+
+    function getWeatherLocation(locationId) {
+      const location = weatherLocationFrame.find((item) => item.id === locationId);
+      if (!location) throw new Error(`Unknown weather reference location: ${locationId}`);
+      return location;
+    }
+
+    function getActiveLocationLabel() {
+      return activeLocation ? `${activeLocation.city}, ${activeLocation.state}` : "Assigned at game start";
+    }
+
+    function sampleProjectLocation(seed) {
+      if (!Number.isInteger(seed)) throw new TypeError("Location seed must be a whole number");
+      const random = makeSeededRandom(deriveSeed(seed, "weather-location-frame-v1"));
+      return weatherLocationFrame[Math.floor(random() * weatherLocationFrame.length)];
+    }
+
+    function getDailyWeatherProbability(locationId, dateString) {
+      const date = parseISODate(dateString);
+      const [qualifyingDays, validDays] = getWeatherLocation(locationId).monthlyCounts[date.getUTCMonth()];
+      return qualifyingDays / validDays;
+    }
+
+    function getScenarioActivitySet(conceptId, setId) {
+      const combination = projectCombinationsById.get(`${conceptId}:${setId}`);
+      if (!combination) throw new Error(`Unknown activity set ${setId} for ${conceptId}`);
+      const { project, set } = combination;
+      const activities = set.activityIds.map((id) => {
+        const activity = project.catalog.find((candidate) => candidate.id === id);
+        if (!activity) throw new Error(`Activity ${id} is missing from the ${conceptId} catalog`);
+        return activity;
+      });
+      return { activities, relationships: [...project.commonRelationships, ...set.additionalRelationships] };
+    }
+
+    function generateEventStream(
+      seed,
+      conceptId = projectLibrary[0].conceptId,
+      setId = projectLibrary[0].sets[0].id,
+      locationId = sampleProjectLocation(seed).id
+    ) {
+      if (!Number.isInteger(seed)) throw new TypeError("Event stream seed must be a whole number");
+      getWeatherLocation(locationId);
+      const stream = {
+        seed: seed >>> 0,
+        conceptId,
+        setId,
+        locationId,
+        events: [],
+        generatedDates: [],
+        model: weatherProxySource,
+        probabilityBasis: "monthly qualifying observations / valid NOAA observations",
+        rainThresholdInches: weatherProxyRainThresholdInches,
+        snowThresholdInches: weatherProxySnowThresholdInches
+      };
+      return stream;
+    }
+
+    function getScenarioDateEvents(scenarioStream, dateString) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+        throw new TypeError("Weather event dates must use YYYY-MM-DD format");
+      }
+      if (!scenarioStream.generatedDates.includes(dateString)) {
+        const dateCode = Number(dateString.replace(/-/g, ""));
+        const random = makeSeededRandom(mixSeed(
+          (scenarioStream.seed >>> 0) ^ Math.imul(dateCode, 0x9e3779b9)
+        ));
+        if (random() < getDailyWeatherProbability(scenarioStream.locationId, dateString)) {
+          scenarioStream.events.push({ date: dateString, type: "weather", delayDays: 1 });
+        }
+        scenarioStream.generatedDates.push(dateString);
+      }
+      return scenarioStream.events.filter((event) => event.date === dateString);
+    }
+
+    function startNewGame(sector, seed = gameSeed) {
+      const projectQueue = drawProjectCombos(seed, sector).map((combination) => ({
+        ...combination,
+        locationId: sampleProjectLocation(deriveSeed(
+          seed,
+          `site:${combination.conceptId}:${combination.setId}`
+        )).id
+      }));
       gameState = {
         seed: seed >>> 0,
+        sector,
         projectQueue,
         projectIndex: 0,
         attempts: projectQueue.map(() => []),
-        scenarioStreams: projectQueue.map((setId) =>
-          generateEventStream(deriveSeed(seed, `scenario:${setId}`))
+        scenarioStreams: projectQueue.map(({ conceptId, setId, locationId }) =>
+          generateEventStream(
+            deriveSeed(seed, `scenario:${conceptId}:${setId}:${locationId}`),
+            conceptId,
+            setId,
+            locationId
+          )
         )
       };
     }
@@ -1517,7 +1997,106 @@
       };
     }
 
-    window.calculateCPM = calculateCPM;
+    function validateScenarioLibrary() {
+      const errors = [];
+      const conceptsBySector = new Map(sectorNames.map((sector) => [sector, 0]));
+      const seenSetIds = new Set();
+      let validatedSets = 0;
+      if (projectLibrary.length !== 16) errors.push(`Expected 16 concepts; found ${projectLibrary.length}`);
+      if (weatherLocationFrame.length !== 4) errors.push(`Expected four NOAA weather-reference locations; found ${weatherLocationFrame.length}`);
+      weatherLocationFrame.forEach((location) => {
+        if (location.monthlyCounts.length !== 12) {
+          errors.push(`${location.id} must have twelve monthly NOAA observations`);
+          return;
+        }
+        location.monthlyCounts.forEach(([qualifyingDays, validDays], monthIndex) => {
+          if (!Number.isInteger(qualifyingDays) || !Number.isInteger(validDays) ||
+              qualifyingDays < 0 || validDays <= 0 || qualifyingDays > validDays) {
+            errors.push(`${location.id} has invalid NOAA observation counts for month ${monthIndex + 1}`);
+          }
+        });
+      });
+
+      projectLibrary.forEach((project) => {
+        if (!conceptsBySector.has(project.sector)) {
+          errors.push(`${project.conceptId} uses unknown sector ${project.sector}`);
+        } else {
+          conceptsBySector.set(project.sector, conceptsBySector.get(project.sector) + 1);
+        }
+        if (project.project.contractDuration !== "40 weekdays") {
+          errors.push(`${project.conceptId} must have a 40-weekday contract`);
+        }
+        if (project.project.baselineFinishWorkingDay !== 35) {
+          errors.push(`${project.conceptId} must use working day 35 as its baseline finish`);
+        }
+        if (project.catalog.length <= 15) errors.push(`${project.conceptId} has fewer than 16 catalog activities`);
+        if (project.sets.length !== 3) errors.push(`${project.conceptId} must have exactly three activity sets`);
+        const catalogById = new Map(project.catalog.map((activity) => [activity.id, activity]));
+        if (catalogById.size !== project.catalog.length) errors.push(`${project.conceptId} has duplicate catalog IDs`);
+        const memberships = new Set();
+
+        project.sets.forEach((set) => {
+          validatedSets += 1;
+          if (seenSetIds.has(set.id)) errors.push(`Activity-set ID ${set.id} is duplicated`);
+          seenSetIds.add(set.id);
+          if (set.activityIds.length < 12 || set.activityIds.length > 15) {
+            errors.push(`${set.id} must contain 12 to 15 activities`);
+          }
+          if (new Set(set.activityIds).size !== set.activityIds.length) errors.push(`${set.id} repeats an activity`);
+          if (set.activityIds.some((id) => !catalogById.has(id))) errors.push(`${set.id} references an unknown activity`);
+          const membership = [...set.activityIds].sort().join(",");
+          if (memberships.has(membership)) errors.push(`${project.conceptId} has duplicate activity-set variants`);
+          memberships.add(membership);
+
+          const activities = set.activityIds.map((id) => catalogById.get(id));
+          const relationships = [...project.commonRelationships, ...set.additionalRelationships];
+          let calculation;
+          try {
+            calculation = calculateCPM(activities, relationships);
+          } catch (error) {
+            errors.push(`${set.id} has an invalid relationship graph: ${error.message}`);
+            return;
+          }
+          const criticalActivities = calculation.activities.filter((activity) => activity.critical);
+          if (calculation.projectFinish !== project.project.baselineFinishWorkingDay) {
+            errors.push(`${set.id} finishes on day ${calculation.projectFinish}, not its working-day ${project.project.baselineFinishWorkingDay} baseline`);
+          }
+          if (criticalActivities.length !== 8) errors.push(`${set.id} has ${criticalActivities.length} critical activities, not 8`);
+          const baseCost = activities.reduce((total, activity) => total + activity.baseCost, 0);
+          if (baseCost !== project.project.budgetAmount * 0.6) errors.push(`${set.id} baseline activity cost is not 60% of its budget`);
+
+          criticalActivities.forEach((activity) => {
+            if (activity.duration - 1 < activity.minimumDuration) {
+              errors.push(`${set.id} cannot crash critical activity ${activity.id} by one day`);
+              return;
+            }
+            const crashedActivities = activities.map((item) =>
+              item.id === activity.id ? { ...item, duration: item.duration - 1 } : item
+            );
+            const crashed = calculateCPM(crashedActivities, relationships);
+            if (crashed.projectFinish !== 34) {
+              errors.push(`${set.id} crashing ${activity.id} by one day does not advance finish by one day`);
+            }
+            const netCrashCost = activity.crashCostPerDay - project.project.generalConditionsRate;
+            if (Math.abs(netCrashCost / project.project.budgetAmount - 0.01) > 1e-10) {
+              errors.push(`${set.id} crashing ${activity.id} does not meet the 1% budget balance`);
+            }
+          });
+        });
+      });
+
+      conceptsBySector.forEach((count, sector) => {
+        if (count !== 4) errors.push(`${sector} must have four concepts; found ${count}`);
+      });
+      if (validatedSets !== 48) errors.push(`Expected 48 activity sets; found ${validatedSets}`);
+      if (errors.length) throw new Error(`Scenario library validation failed: ${errors.join("; ")}`);
+      return {
+        sectors: sectorNames.length,
+        concepts: projectLibrary.length,
+        activitySets: validatedSets,
+        validated: true
+      };
+    }
 
     function parseISODate(value) {
       const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
@@ -1599,15 +2178,23 @@
       if (!Number.isInteger(input.contractWeekdays) || input.contractWeekdays < 1) {
         throw new Error("Contract duration must be a positive whole number of weekdays");
       }
+      if (!Number.isInteger(input.baselineFinishWorkingDay) || input.baselineFinishWorkingDay < 1) {
+        throw new Error("Baseline finish must be a positive whole working day");
+      }
       if (![5, 6, 7].includes(input.workWeekDays)) throw new Error("Work week must be 5, 6, or 7 days");
 
       const start = parseISODate(input.startDate);
       const actualFinish = dateAtWorkingDay(input.startDate, input.actualFinishWorkingDay, input.workWeekDays);
       const contractDate = dateAtWorkingDay(input.startDate, input.contractWeekdays, 5);
+      const baselineFinishDate = dateAtWorkingDay(input.startDate, input.baselineFinishWorkingDay, 5);
       let scoreFinish = actualFinish;
       if (scoreFinish.getUTCDay() === 6) scoreFinish = addCalendarDays(scoreFinish, -1);
       if (scoreFinish.getUTCDay() === 0) scoreFinish = addCalendarDays(scoreFinish, -2);
       const daysEarly = weekdayDistance(scoreFinish, contractDate);
+      const scheduleImprovementDays = weekdayDistance(scoreFinish, baselineFinishDate);
+      const scheduleScoreDays = scheduleImprovementDays > 0
+        ? scheduleImprovementDays
+        : Math.min(0, daysEarly);
       const weekdaysElapsed = countWeekdaysInclusive(start, actualFinish);
       const weekendDaysWorked = countWeekendWorkdays(start, actualFinish, input.workWeekDays);
       const generalConditions = weekdaysElapsed * (input.generalConditionsRate || 0);
@@ -1618,14 +2205,17 @@
         + (input.changeFees || 0) + overtimeCost + (input.eventCost || 0)
         + generalConditions + liquidatedDamages
       );
-      const schedulePoints = Math.max(0, Math.min(100, 50 + 5 * daysEarly));
+      const schedulePoints = Math.max(0, Math.min(100, 50 + 10 * scheduleScoreDays));
       const budgetVariance = (input.budget - totalCost) / input.budget * 100;
       const budgetPoints = Math.round(Math.max(0, Math.min(100, 50 + 5 * budgetVariance)));
 
       return {
         actualFinishDate: actualFinish.toISOString().slice(0, 10),
         contractDate: contractDate.toISOString().slice(0, 10),
+        baselineFinishDate: baselineFinishDate.toISOString().slice(0, 10),
         daysEarly,
+        scheduleImprovementDays,
+        scheduleScoreDays,
         weekdaysElapsed,
         weekendDaysWorked,
         generalConditions,
@@ -1638,8 +2228,6 @@
         attemptScore: schedulePoints + budgetPoints
       };
     }
-
-    window.calculateCostAndScore = calculateCostAndScore;
 
     function renderChartRows(containerId, activities, schedule, isRunning, projectFinish, todayDay = 0) {
       const container = getRequiredElement(containerId);
@@ -1795,6 +2383,7 @@
         liquidatedDamagesRate: project.liquidatedDamagesRate,
         startDate: project.startDateISO,
         contractWeekdays: 40,
+        baselineFinishWorkingDay: project.baselineFinishWorkingDay,
         actualFinishWorkingDay: calculation.projectFinish,
         workWeekDays: currentPlan.workWeekDays
       });
@@ -1847,7 +2436,7 @@
     }
 
     function getRunEstimate(calculation) {
-      const project = residentialSingleFamily.project;
+      const project = activeProject.project;
       const accounting = runState.accounting;
       const estimate = calculateCostAndScore({
         budget: project.budgetAmount,
@@ -1861,6 +2450,7 @@
         liquidatedDamagesRate: project.liquidatedDamagesRate,
         startDate: project.startDateISO,
         contractWeekdays: 40,
+        baselineFinishWorkingDay: project.baselineFinishWorkingDay,
         actualFinishWorkingDay: Math.max(1, calculation.projectFinish),
         workWeekDays: currentPlan.workWeekDays
       });
@@ -1927,7 +2517,7 @@
             label: `${activity.id} ${status === "in-progress" ? "remaining" : "total"} duration in working days`,
             dataset: { runDuration: activity.id, runStatus: status }
           });
-          input.disabled = runState.status === "complete" || runState.status === "catastrophic";
+          input.disabled = runState.status === "complete";
           changeCell.append(input);
           if (queued) {
             const note = document.createElement("span");
@@ -1946,16 +2536,12 @@
       const detail = getRequiredElement("run-state-detail");
       const counter = getRequiredElement("run-day-counter");
       const pauseButton = getRequiredElement("run-pause");
-      const testControls = getRequiredElement("event-test-controls");
-      testControls.hidden = !fastTestMode;
-
       if (!runState) {
         heading.textContent = "Ready to run";
-        detail.textContent = "Start the attempt from Planning to begin the workday clock.";
+        detail.textContent = "Start the attempt from Planning; each working day takes 4 seconds.";
         counter.textContent = "Workday 0";
         getRequiredElement("running-screen-tag").textContent = "Run ready";
         pauseButton.disabled = true;
-        getRequiredElement("inject-test-event").disabled = true;
         getRequiredElement("running-activities-body").replaceChildren();
         renderEventLog("running-event-log", []);
         return;
@@ -1963,12 +2549,12 @@
 
       const projectNumber = gameState.projectIndex + 1;
       getRequiredElement("running-eyebrow").textContent =
-        `Project ${projectNumber} · Activity set ${activeSet.id} · Attempt ${runState.attemptNumber}`;
+        `Project ${projectNumber} · ${activeProject.conceptId} · ${activeSet.id} · Attempt ${runState.attemptNumber}`;
       getRequiredElement("running-screen-tag").textContent =
-        runState.status === "complete" || runState.status === "catastrophic" ? "Attempt complete" : "Live run";
+        runState.status === "complete" ? "Attempt complete" : "Live run";
 
       const date = dateAtWorkingDay(
-        residentialSingleFamily.project.startDateISO,
+        activeProject.project.startDateISO,
         Math.max(1, runState.clockDay),
         currentPlan.workWeekDays
       );
@@ -1990,13 +2576,11 @@
         heading.textContent = "Event pause";
         detail.textContent = `${queuedMessage}Review the event impact, then continue the attempt.`;
       } else {
-        heading.textContent = runState.status === "catastrophic" ? "Attempt ended: site loss" : "Project complete";
+        heading.textContent = "Project complete";
         detail.textContent = `Finished at workday ${runState.clockDay} · ${formatDate(date.toISOString().slice(0, 10))}`;
       }
-      pauseButton.disabled = ["complete", "catastrophic", "weekly-paused", "event-paused"].includes(runState.status);
+      pauseButton.disabled = ["complete", "weekly-paused", "event-paused"].includes(runState.status);
       pauseButton.textContent = runState.status === "manual-paused" ? "Resume" : "Pause";
-      getRequiredElement("inject-test-event").disabled =
-        !fastTestMode || ["complete", "catastrophic"].includes(runState.status);
 
       const estimate = getRunEstimate({ projectFinish: currentSchedule.size
         ? Math.max(...Array.from(currentSchedule.values(), (activity) => activity.EF))
@@ -2007,13 +2591,10 @@
       getRequiredElement("running-finish-sidebar").textContent = formatDate(estimate.actualFinishDate);
       renderRunningActivities();
       renderEventLog("running-event-log", runState.eventLog);
-      const catastrophicOption = getRequiredElement("test-event-type").querySelector("option[value='catastrophic']");
-      if (catastrophicOption) catastrophicOption.disabled = runState.attemptNumber === 2;
     }
 
     function setPlanningLocked(locked) {
       [
-        getRequiredElement("activity-set-select"),
         getRequiredElement("reset-plan"),
         getRequiredElement("start-plan"),
         getRequiredElement("add-relationship"),
@@ -2022,16 +2603,13 @@
         getRequiredElement("new-rel-type"),
         getRequiredElement("new-rel-lag")
       ].forEach((control) => { control.disabled = locked; });
-      const gameStarted = Boolean(gameState && (
-        gameState.projectIndex > 0 || gameState.attempts.some((attempts) => attempts.length > 0)
-      ));
-      getRequiredElement("activity-set-select").disabled = locked || gameStarted;
+      getRequiredElement("activity-set-select").disabled = true;
       document.querySelectorAll(".workweek-choice input, #planning-activities-body input, #planning-activities-body select, #planning-activities-body button")
         .forEach((control) => { control.disabled = locked; });
     }
 
     function queueRunEdit(input) {
-      if (!runState || runState.status === "complete" || runState.status === "catastrophic") return;
+      if (!runState || runState.status === "complete") return;
       const activity = currentPlan.activities.find((item) => item.id === input.dataset.runDuration);
       if (!activity) throw new Error(`Unknown activity: ${input.dataset.runDuration}`);
       const status = getRunActivityStatus(activity.id);
@@ -2072,8 +2650,8 @@
         if (difference < 0) runState.accounting.crashCost += -difference * activity.crashCostPerDay;
         if (difference > 0) runState.accounting.lengtheningRefund += difference * activity.crashCostPerDay * 0.5;
         activity.duration = nextDuration;
-        runState.accounting.changeFees += residentialSingleFamily.project.changeFeeAmount;
-        runState.eventLog.push(`${activity.id} duration changed to ${nextDuration} working days; ${formatMoney(residentialSingleFamily.project.changeFeeAmount)} edit fee applied.`);
+        runState.accounting.changeFees += activeProject.project.changeFeeAmount;
+        runState.eventLog.push(`${activity.id} duration changed to ${nextDuration} working days; ${formatMoney(activeProject.project.changeFeeAmount)} edit fee applied.`);
       });
     }
 
@@ -2088,7 +2666,7 @@
       runState.tickTimer = null;
     }
 
-    function scheduleRunTick(delay = fastTestMode ? 100 : 5000) {
+    function scheduleRunTick(delay = fastTestMode ? 100 : 4000) {
       if (!runState || runState.status !== "running") return;
       runState.tickTimer = setTimeout(advanceRunDay, delay);
     }
@@ -2112,21 +2690,18 @@
     }
 
     function makeControlledTestEvent(type, targetId) {
-      if (!["weather", "material", "rework", "hazard", "catastrophic"].includes(type)) {
+      if (type !== "weather") {
         throw new Error(`Unsupported test event type: ${type}`);
       }
       if (targetId !== undefined && (typeof targetId !== "string" || !targetId)) {
         throw new Error("A controlled event target must be a non-empty activity ID");
-      }
-      if (runState && runState.attemptNumber === 2 && type === "catastrophic") {
-        throw new Error("Catastrophic events are suppressed on attempt 2");
       }
       return targetId === undefined ? { type } : { type, targetId };
     }
 
     function queueControlledTestEvent(input) {
       if (!fastTestMode) throw new Error("Controlled events are available only in fast test mode");
-      if (!runState || ["complete", "catastrophic"].includes(runState.status)) {
+      if (!runState || runState.status === "complete") {
         throw new Error("Start an active attempt before injecting a controlled event");
       }
       if (typeof input !== "string" && (!input || typeof input !== "object" || Array.isArray(input))) {
@@ -2137,133 +2712,111 @@
       runState.pendingEvents.push(event);
     }
 
-    function processControlledTestEvent(event) {
+    function processRunEvent(event) {
       const activities = currentPlan.activities;
       const inProgress = activities.filter((activity) => getRunActivityStatus(activity.id) === "in-progress");
-      const notStarted = activities.filter((activity) => getRunActivityStatus(activity.id) === "not-started");
-      const completed = activities.filter((activity) => getRunActivityStatus(activity.id) === "complete");
-      const justFinished = completed.filter((activity) => runState.actuals[activity.id].EF === runState.clockDay);
       let impact = "";
 
       if (event.type === "weather") {
+        const delayDays = 1;
         const target = event.targetId
-          ? inProgress.find((activity) => activity.id === event.targetId && activity.outdoor)
-          : inProgress.find((activity) => activity.outdoor);
+          ? inProgress.find((activity) =>
+            activity.id === event.targetId && activity.outdoor && currentSchedule.get(activity.id).critical
+          )
+          : inProgress.find((activity) => activity.outdoor && currentSchedule.get(activity.id).critical);
         if (target) {
-          target.duration += 1;
-          impact = `${target.id} outdoor work delayed by 1 working day.`;
+          target.duration += delayDays;
+          impact = `${target.id} critical outdoor work delayed by 1 working day after a qualifying NOAA weather-proxy day.`;
         }
-      } else if (event.type === "material") {
-        const target = event.targetId
-          ? notStarted.find((activity) => activity.id === event.targetId)
-          : notStarted[0];
-        if (target) {
-          const previousStart = currentSchedule.get(target.id).ES + 1;
-          target.plannedStartDay = Math.max(target.plannedStartDay || 1, runState.clockDay + 7);
-          const delayedStart = runCalculation().activities.find((activity) => activity.id === target.id).ES + 1;
-          impact = delayedStart > previousStart
-            ? `${target.id} earliest start moved from workday ${previousStart} to workday ${delayedStart} (today + 7 working days).`
-            : `${target.id} has no schedule delay because its logic already starts it on workday ${delayedStart} or later.`;
-        }
-      } else if (event.type === "rework") {
-        const eligible = [...inProgress, ...justFinished];
-        const target = event.targetId
-          ? eligible.find((activity) => activity.id === event.targetId)
-          : inProgress[0] || justFinished[0];
-        if (target) {
-          const actual = runState.actuals[target.id];
-          if (actual && actual.finished) {
-            runState.actuals[target.id] = { ES: actual.ES };
-          }
-          target.duration += 2;
-          runState.accounting.eventCost += 1000;
-          impact = `${target.id} received 2 working days of rework and $1,000 in event cost.`;
-        }
-      } else if (event.type === "hazard" && inProgress.length) {
-        inProgress.forEach((activity) => { activity.duration += 5; });
-        runState.accounting.eventCost += 10000;
-        impact = `${inProgress.length} in-progress activities delayed by 5 working days; $10,000 event cost.`;
-      } else if (event.type === "catastrophic") {
-        impact = "Catastrophic site loss ended this attempt with 0 points.";
-        runState.eventLog.push(`Workday ${runState.clockDay}: ${impact}`);
-        runState.status = "catastrophic";
-        finishAttempt(true);
-        return;
       }
 
-      if (!impact) impact = "No eligible activity; the event had no effect.";
-      const message = `Workday ${runState.clockDay} · ${event.type}: ${impact}`;
+      if (!impact) impact = "No critical outdoor activity was in progress; the weather proxy had no schedule effect.";
+      const location = getWeatherLocation(runState.scenarioStream.locationId);
+      const eventDate = event.date ? formatDate(event.date) : `Workday ${runState.clockDay}`;
+      const message = `${eventDate} · ${location.city}, ${location.state} · NOAA weather proxy: ${impact}`;
       runState.eventLog.push(message);
       renderPlanning();
       renderRunUI();
-      getRequiredElement("event-pause-title").textContent = `${event.type[0].toUpperCase()}${event.type.slice(1)} event`;
+      getRequiredElement("event-pause-title").textContent = "NOAA weather-proxy day";
       getRequiredElement("event-pause-detail").textContent = impact;
       getRequiredElement("event-pause-modal").hidden = false;
       runState.status = "event-paused";
       renderRunUI();
     }
 
-    function processNextControlledEvent() {
+    function processNextPendingEvent() {
       if (!runState || !runState.pendingEvents.length) return false;
-      processControlledTestEvent(runState.pendingEvents.shift());
+      processRunEvent(runState.pendingEvents.shift());
       return true;
+    }
+
+    function resumeRunAfterEvents() {
+      if (!runState || runState.status !== "running") return;
+      if (processNextPendingEvent()) return;
+
+      const allComplete = currentPlan.activities.every((activity) => runState.actuals[activity.id]?.finished);
+      if (allComplete) {
+        runState.weekPausePending = false;
+        finishAttempt();
+        return;
+      }
+      if (runState.weekPausePending) {
+        runState.weekPausePending = false;
+        pauseForWeek(runState.weekNumber);
+        return;
+      }
+      scheduleRunTick();
     }
 
     function advanceRunDay() {
       if (!runState || runState.status !== "running") return;
       const previousDate = dateAtWorkingDay(
-        residentialSingleFamily.project.startDateISO,
+        activeProject.project.startDateISO,
         Math.max(1, runState.clockDay),
         currentPlan.workWeekDays
       );
-      runState.clockDay += 1;
       applyPendingRunEdits();
-      const calculation = synchronizeRunActuals();
       renderPlanning();
-      renderRunUI();
-
-      if (processNextControlledEvent()) return;
-
-      const allComplete = currentPlan.activities.every((activity) => runState.actuals[activity.id]?.finished);
-      if (allComplete) {
-        finishAttempt(false);
-        return;
-      }
-
       const currentDate = dateAtWorkingDay(
-        residentialSingleFamily.project.startDateISO,
-        runState.clockDay,
+        activeProject.project.startDateISO,
+        runState.clockDay + 1,
         currentPlan.workWeekDays
       );
+      if (currentDate < previousDate) throw new Error("Run calendar moved backwards");
+      const currentDateString = currentDate.toISOString().slice(0, 10);
+      if (!runState.weatherDatesHandled.includes(currentDateString)) {
+        runState.weatherDatesHandled.push(currentDateString);
+        runState.pendingEvents.push(...getScenarioDateEvents(runState.scenarioStream, currentDateString));
+      }
+      if (processNextPendingEvent()) return;
+
+      runState.clockDay += 1;
+      synchronizeRunActuals();
+      renderPlanning();
+      renderRunUI();
       const nextDate = dateAtWorkingDay(
-        residentialSingleFamily.project.startDateISO,
+        activeProject.project.startDateISO,
         runState.clockDay + 1,
         currentPlan.workWeekDays
       );
       if (getWeekKey(currentDate) !== getWeekKey(nextDate)) {
         runState.weekNumber += 1;
-        pauseForWeek(runState.weekNumber);
-        return;
+        runState.weekPausePending = true;
       }
-      if (currentDate < previousDate) throw new Error("Run calendar moved backwards");
-      scheduleRunTick();
+      resumeRunAfterEvents();
     }
 
-    function finishAttempt(catastrophic) {
+    function finishAttempt() {
       if (!runState || !gameState) return;
       clearRunTimers();
       getRequiredElement("weekly-pause-modal").hidden = true;
       getRequiredElement("event-pause-modal").hidden = true;
-      if (!catastrophic) runState.status = "complete";
+      runState.status = "complete";
       const calculation = runCalculation();
       currentSchedule = new Map(calculation.activities.map((activity) => [activity.id, activity]));
       const estimate = getRunEstimate(calculation);
       const result = {
         ...estimate,
-        attemptScore: catastrophic ? 0 : estimate.attemptScore,
-        schedulePoints: catastrophic ? 0 : estimate.schedulePoints,
-        budgetPoints: catastrophic ? 0 : estimate.budgetPoints,
-        catastrophic,
         setId: activeSet.id,
         eventLog: [...runState.eventLog]
       };
@@ -2278,23 +2831,21 @@
     function renderAttemptResults(result) {
       const projectNumber = gameState.projectIndex + 1;
       getRequiredElement("results-eyebrow").textContent =
-        `Project ${projectNumber} · ${activeSet.id} · Attempt ${runState.attemptNumber}`;
-      getRequiredElement("results-state-tag").textContent = result.catastrophic ? "Attempt ended" : "Attempt results";
+        `Project ${projectNumber} · ${activeProject.conceptId} · ${activeSet.id} · Attempt ${runState.attemptNumber}`;
+      getRequiredElement("results-state-tag").textContent = "Attempt results";
       getRequiredElement("result-project-description").textContent =
-        `${residentialSingleFamily.project.name} · ${residentialSingleFamily.project.location}`;
+        `${activeProject.project.name} · ${getActiveLocationLabel()}`;
       getRequiredElement("result-finish").textContent = formatDate(result.actualFinishDate);
       getRequiredElement("result-finish").previousElementSibling.textContent =
-        result.catastrophic ? "Projected finish if resumed" : "Actual finish";
-      getRequiredElement("result-finish-note").textContent = result.catastrophic
-        ? `Attempt ended on workday ${runState.clockDay} before completion`
-        : result.daysEarly > 0
+        "Actual finish";
+      getRequiredElement("result-finish-note").textContent = result.daysEarly > 0
           ? `${result.daysEarly} weekdays early · Contract ${formatDate(result.contractDate)}`
           : result.daysEarly < 0
             ? `${Math.abs(result.daysEarly)} weekdays late · Contract ${formatDate(result.contractDate)}`
             : `On time · Contract ${formatDate(result.contractDate)}`;
       getRequiredElement("result-total-cost").textContent = formatMoney(result.totalCost);
       getRequiredElement("result-total-cost").previousElementSibling.textContent =
-        result.catastrophic ? "Projected total cost if resumed" : "Total cost";
+        "Total cost";
       getRequiredElement("result-schedule-points").textContent = `${result.schedulePoints} / 100`;
       getRequiredElement("result-budget-points").textContent = `${result.budgetPoints} / 100`;
       getRequiredElement("result-attempt-score").textContent = `${result.attemptScore} / 200`;
@@ -2313,30 +2864,109 @@
         getRequiredElement(id).textContent = formatMoney(amount);
       });
       renderEventLog("results-event-log", result.eventLog);
-      getRequiredElement("result-status").textContent = result.catastrophic
-        ? "The attempt ended immediately with 0 points. Finish and cost values are projections from the last schedule, not completed work."
-        : `Attempt complete. Score: ${result.attemptScore} / 200. Scenario seed ${runState.scenarioStream.seed}; random events remain disabled because occurrence rates are not calibrated.`;
+      getRequiredElement("result-status").textContent =
+        `Attempt complete. Score: ${result.attemptScore} / 200. Scenario seed ${runState.scenarioStream.seed}. NOAA weather observations inform a one-workday proxy, not measured construction stoppages.`;
       const attemptNumber = runState.attemptNumber;
       getRequiredElement("retry-attempt").disabled = attemptNumber >= 2;
       getRequiredElement("retry-attempt").textContent = attemptNumber >= 2 ? "Both attempts used" : "Try again";
       getRequiredElement("next-project").disabled = attemptNumber < 2;
-      getRequiredElement("next-project").textContent = gameState.projectIndex === 2 ? "View final score" : "Next project";
+      getRequiredElement("next-project").textContent =
+        gameState.projectIndex === gameState.projectQueue.length - 1 ? "View final score" : "Next project";
       showScreen("results");
+    }
+
+    function readBestScores() {
+      const saved = localStorage.getItem("fieldwork-best-scores-v1");
+      if (saved === null) return {};
+      let scores;
+      try {
+        scores = JSON.parse(saved);
+      } catch {
+        throw new Error("Saved best-score data is not valid JSON.");
+      }
+      if (!scores || typeof scores !== "object" || Array.isArray(scores)) {
+        throw new Error("Saved best-score data must be an object keyed by sector.");
+      }
+      Object.entries(scores).forEach(([sector, score]) => {
+        if (!sectorNames.includes(sector) || !Number.isInteger(score) || score < 0 || score > 600) {
+          throw new Error(`Saved best-score entry for ${sector} is invalid.`);
+        }
+      });
+      return scores;
+    }
+
+    function renderBestScores() {
+      const scores = readBestScores();
+      sectorNames.forEach((sector) => {
+        const id = `sector-best-${sector.toLowerCase().replace(/ /g, "-")}`;
+        const label = getRequiredElement(id);
+        label.textContent = scores[sector] === undefined
+          ? "Best score · Not played"
+          : `Best score · ${scores[sector]} / 600`;
+      });
+    }
+
+    function saveSectorBestScore(sector, score) {
+      const scores = readBestScores();
+      if (scores[sector] === undefined || score > scores[sector]) {
+        scores[sector] = score;
+        localStorage.setItem("fieldwork-best-scores-v1", JSON.stringify(scores));
+      }
+      renderBestScores();
+    }
+
+    function chooseSector(sector) {
+      if (!sectorNames.includes(sector)) throw new Error(`Unknown construction sector: ${sector}`);
+      selectedSector = sector;
+      document.querySelectorAll("[data-sector]").forEach((button) => {
+        button.setAttribute("aria-pressed", String(button.dataset.sector === sector));
+      });
+      if (!gameState) renderSectorPreview();
+      getRequiredElement("home-sector-status").textContent =
+        `${sector} selected. Play a project to draw three unique concept-and-activity-set combinations.`;
+    }
+
+    function renderSectorPreview() {
+      const project = projectLibrary.find((item) => item.sector === selectedSector);
+      if (!project) throw new Error(`No project concepts are available for ${selectedSector}`);
+      const set = project.sets[0];
+      renderActivitySet(project.conceptId, set.id);
+      getRequiredElement("planning-eyebrow").textContent =
+        `Preview · ${project.conceptId} · ${set.id}`;
+      getRequiredElement("results-eyebrow").textContent =
+        `Preview · ${project.conceptId} · ${set.id}`;
+    }
+
+    function startGameFromHome() {
+      runState = null;
+      const seed = requestedSeed === null ? Math.floor(Math.random() * 0x7fffffff) : gameSeed;
+      startNewGame(selectedSector, seed);
+      const firstCombination = gameState.projectQueue[0];
+      renderActivitySet(firstCombination.conceptId, firstCombination.setId, firstCombination.locationId);
+      setPlanningLocked(false);
+      updateProjectLabels();
+      renderRunUI();
+      getRequiredElement("start-plan").textContent = "Start attempt";
+      getRequiredElement("retry-attempt").disabled = true;
+      getRequiredElement("next-project").disabled = true;
+      showScreen("planning");
     }
 
     function updateProjectLabels() {
       if (!gameState) return;
       const number = gameState.projectIndex + 1;
-      getRequiredElement("planning-eyebrow").textContent = `Project ${number} · Activity set ${activeSet.id}`;
-      getRequiredElement("results-eyebrow").textContent = `Project ${number} · ${activeSet.id}`;
+      getRequiredElement("planning-eyebrow").textContent =
+        `Project ${number} · ${activeProject.conceptId} · ${activeSet.id}`;
+      getRequiredElement("results-eyebrow").textContent =
+        `Project ${number} · ${activeProject.conceptId} · ${activeSet.id}`;
       getRequiredElement("result-project-description").textContent =
-        `${residentialSingleFamily.project.name} · ${residentialSingleFamily.project.location}`;
+        `${activeProject.project.name} · ${getActiveLocationLabel()}`;
       getRequiredElement("running-eyebrow").textContent =
-        `Project ${number} · Activity set ${activeSet.id} · Attempt ${gameState.attempts[gameState.projectIndex].length + 1}`;
+        `Project ${number} · ${activeProject.conceptId} · ${activeSet.id} · Attempt ${gameState.attempts[gameState.projectIndex].length + 1}`;
     }
 
     function beginAttempt() {
-      if (!gameState) startNewGame(activitySetSelect.value, gameSeed);
+      if (!gameState) startGameFromHome();
       const attemptNumber = gameState.attempts[gameState.projectIndex].length + 1;
       if (attemptNumber > 2) throw new Error("Both attempts for this project are complete");
       const planAtStart = clonePlan(currentPlan);
@@ -2346,9 +2976,11 @@
         attemptNumber,
         clockDay: 0,
         weekNumber: 0,
+        weekPausePending: false,
         actuals: {},
         pendingEdits: [],
         pendingEvents: [],
+        weatherDatesHandled: [],
         eventLog: [],
         scenarioStream: gameState.scenarioStreams[gameState.projectIndex],
         planAtStart,
@@ -2366,7 +2998,7 @@
       renderRunUI();
       updateProjectLabels();
       showScreen("running");
-      scheduleRunTick(fastTestMode ? 1000 : 5000);
+      scheduleRunTick(fastTestMode ? 1000 : 4000);
     }
 
     function startNextProject() {
@@ -2378,9 +3010,8 @@
       }
       gameState.projectIndex += 1;
       runState = null;
-      const nextSetId = gameState.projectQueue[gameState.projectIndex];
-      activitySetSelect.value = nextSetId;
-      renderActivitySet(nextSetId);
+      const nextCombination = gameState.projectQueue[gameState.projectIndex];
+      renderActivitySet(nextCombination.conceptId, nextCombination.setId, nextCombination.locationId);
       setPlanningLocked(false);
       updateProjectLabels();
       renderRunUI();
@@ -2410,18 +3041,23 @@
         attempts.length ? Math.max(...attempts.map((result) => result.attemptScore)) : 0
       );
       const total = results.reduce((sum, score) => sum + score, 0);
+      saveSectorBestScore(gameState.sector, total);
       const hero = document.querySelector(".final-score");
       hero.innerHTML = `${total} <span style="font-size: .35em; letter-spacing: 0">/ 600</span>`;
       const cards = Array.from(document.querySelectorAll(".project-score"));
       cards.forEach((card, index) => {
-        const setId = gameState.projectQueue[index];
-        card.querySelector("h3").textContent = residentialSingleFamily.project.name;
+        const combination = projectCombinationsById.get(
+          `${gameState.projectQueue[index].conceptId}:${gameState.projectQueue[index].setId}`
+        );
+        if (!combination) throw new Error("A selected project combination is missing from the library");
+        card.querySelector("h3").textContent = combination.project.project.name;
         card.querySelector(".cost-line strong").textContent = `${results[index]} / 200`;
         card.querySelector(".score-fill").style.width = `${results[index] / 2}%`;
-        card.querySelector(".micro").textContent = `Activity set ${setId}`;
+        card.querySelector(".micro").textContent =
+          `${combination.project.conceptId} · ${combination.set.id} · ${combination.set.name}`;
       });
       getRequiredElement("final-title").nextElementSibling.textContent =
-        `Total across ${gameState.projectQueue.length} activity sets · scenario seed ${gameState.seed}`;
+        `${gameState.sector} · best attempt per project · scenario seed ${gameState.seed}`;
     }
 
     function renderEstimate(project, calculation, activities, relationships, schedule) {
@@ -2599,24 +3235,38 @@
       });
     }
 
-    function renderActivitySet(setId) {
-      const set = residentialSingleFamily.sets.find((activitySet) => activitySet.id === setId);
-      if (!set) throw new Error(`Unknown residential activity set: ${setId}`);
+    function renderActivitySet(conceptId, setId, locationId = null) {
+      const projectDefinition = projectsById.get(conceptId);
+      if (!projectDefinition) throw new Error(`Unknown project concept: ${conceptId}`);
+      const set = projectDefinition.sets.find((activitySet) => activitySet.id === setId);
+      if (!set) throw new Error(`Unknown activity set ${setId} for ${conceptId}`);
 
+      activeProject = projectDefinition;
+      activeLocation = locationId === null ? null : getWeatherLocation(locationId);
+      activityById = new Map(projectDefinition.catalog.map((activity) => [activity.id, activity]));
       const activities = set.activityIds.map((id) => {
         const activity = activityById.get(id);
-        if (!activity) throw new Error(`Activity ${id} is missing from the residential catalog`);
+        if (!activity) throw new Error(`Activity ${id} is missing from the ${conceptId} catalog`);
         return { ...activity, normalDuration: activity.duration, plannedStartDay: null };
       });
-      const relationships = [...residentialSingleFamily.commonRelationships, ...set.additionalRelationships];
-      const project = residentialSingleFamily.project;
+      const relationships = [...projectDefinition.commonRelationships, ...set.additionalRelationships];
+      const project = projectDefinition.project;
       activeSet = set;
       baselinePlan = { activities, relationships, workWeekDays: 5 };
       currentPlan = clonePlan(baselinePlan);
+      const option = document.createElement("option");
+      option.value = set.id;
+      option.textContent = `${set.id} · ${set.name}`;
+      const selector = getRequiredElement("activity-set-select");
+      selector.replaceChildren(option);
+      selector.value = set.id;
+      selector.disabled = true;
 
       getRequiredElement("planning-project-description").textContent = project.description;
-      getRequiredElement("fixture-location").textContent = project.location;
-      getRequiredElement("fixture-county").textContent = project.county;
+      getRequiredElement("fixture-location").textContent = getActiveLocationLabel();
+      getRequiredElement("fixture-weather-station").textContent = activeLocation
+        ? `NOAA station ${activeLocation.stationId}`
+        : "Illustrative NOAA sample frame";
       getRequiredElement("fixture-start-date").textContent = project.startDate;
       getRequiredElement("fixture-contract-date").textContent = project.contractDate;
       getRequiredElement("fixture-contract-duration").textContent = project.contractDuration;
@@ -2624,13 +3274,13 @@
       getRequiredElement("fixture-general-conditions").textContent = project.generalConditions;
       getRequiredElement("fixture-overtime").textContent = project.overtimePremium;
       getRequiredElement("fixture-liquidated-damages").textContent = project.liquidatedDamages;
-      getRequiredElement("running-project-description").textContent = `${project.name} · ${project.location}`;
+      getRequiredElement("running-project-description").textContent = `${project.name} · ${getActiveLocationLabel()}`;
 
       renderPlanning();
     }
 
     function renderPlanning() {
-      const project = residentialSingleFamily.project;
+      const project = activeProject.project;
       const calculation = runCalculation();
       currentSchedule = new Map(calculation.activities.map((activity) => [activity.id, activity]));
       const activities = currentPlan.activities;
@@ -2648,16 +3298,6 @@
       renderEstimate(project, calculation, activities, relationships, currentSchedule);
       setPlanningLocked(Boolean(runState && ["running", "manual-paused", "weekly-paused", "event-paused"].includes(runState.status)));
     }
-
-    const activitySetSelect = getRequiredElement("activity-set-select");
-    activitySetSelect.addEventListener("change", (event) => {
-      runState = null;
-      startNewGame(event.target.value, gameSeed);
-      renderActivitySet(event.target.value);
-      setPlanningLocked(false);
-      updateProjectLabels();
-      renderRunUI();
-    });
 
     function applyPlanEdit(description, edit) {
       const previous = clonePlan(currentPlan);
@@ -2764,9 +3404,14 @@
       beginAttempt();
     });
 
-    renderActivitySet(activitySetSelect.value);
-    startNewGame(activitySetSelect.value, gameSeed);
+    validateScenarioLibrary();
+    renderSectorPreview();
     setPlanningLocked(false);
+    renderBestScores();
+    document.querySelectorAll("[data-sector]").forEach((button) => {
+      button.addEventListener("click", () => chooseSector(button.dataset.sector));
+    });
+    getRequiredElement("start-game").addEventListener("click", startGameFromHome);
     getRequiredElement("retry-attempt").disabled = true;
     getRequiredElement("next-project").disabled = true;
     getRequiredElement("start-plan").textContent = "Start attempt";
@@ -2795,44 +3440,53 @@
       if (!runState || runState.status !== "event-paused") return;
       getRequiredElement("event-pause-modal").hidden = true;
       runState.status = "running";
-      if (!processNextControlledEvent()) scheduleRunTick();
+      resumeRunAfterEvents();
       renderRunUI();
-    });
-
-    getRequiredElement("inject-test-event").addEventListener("click", () => {
-      queueControlledTestEvent(getRequiredElement("test-event-type").value);
-      getRequiredElement("run-state-detail").textContent = "Controlled test event queued for the next workday.";
     });
 
     getRequiredElement("retry-attempt").addEventListener("click", retryAttempt);
     getRequiredElement("next-project").addEventListener("click", startNextProject);
     getRequiredElement("play-again").addEventListener("click", () => {
       runState = null;
-      startNewGame(activitySetSelect.value, gameSeed);
-      activitySetSelect.value = gameState.projectQueue[0];
-      renderActivitySet(gameState.projectQueue[0]);
+      gameState = null;
+      renderSectorPreview();
       setPlanningLocked(false);
-      updateProjectLabels();
       renderRunUI();
-      renderRunUI();
-      getRequiredElement("start-plan").textContent = "Start attempt";
-      getRequiredElement("retry-attempt").disabled = true;
-      getRequiredElement("next-project").disabled = true;
+      renderBestScores();
+      showScreen("home");
     });
 
     if (fastTestMode) {
       window.fieldworkTest = {
+        calculateCPM,
+        calculateCostAndScore,
         drawProjectSets,
+        drawProjectCombos,
+        validateScenarioLibrary,
         generateEventStream,
+        getEventsForDate: (dateString, testStream) => {
+          const scenarioStream = testStream || (runState && runState.scenarioStream);
+          if (!scenarioStream) throw new Error("Start an attempt or provide a generated test stream");
+          return getScenarioDateEvents(scenarioStream, dateString).map((event) => ({ ...event }));
+        },
         queueEvent: queueControlledTestEvent,
+        sampleProjectLocation,
+        getWeatherLocationFrame: () => weatherLocationFrame.map((location) => ({
+          ...location,
+          monthlyCounts: location.monthlyCounts.map((counts) => [...counts])
+        })),
+        getWeatherProbability: getDailyWeatherProbability,
         getState: () => runState ? {
           status: runState.status,
           attemptNumber: runState.attemptNumber,
           clockDay: runState.clockDay,
           weekNumber: runState.weekNumber,
-          projectQueue: [...gameState.projectQueue],
+          projectQueue: gameState.projectQueue.map((combination) => ({ ...combination })),
           scenarioSeed: runState.scenarioStream.seed,
+          locationId: runState.scenarioStream.locationId,
           generatedEvents: runState.scenarioStream.events.length,
+          generatedDates: [...runState.scenarioStream.generatedDates],
+          weatherDatesHandled: [...runState.weatherDatesHandled],
           eventLog: [...runState.eventLog],
           completed: Object.values(runState.actuals).filter((actual) => actual.finished).length
         } : null
@@ -2876,6 +3530,7 @@
       tabs[nextIndex].focus();
       showScreen(tabs[nextIndex].dataset.screen);
     });
+    })();
   </script>
 </body>
 </html>

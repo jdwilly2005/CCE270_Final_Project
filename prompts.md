@@ -307,3 +307,90 @@
 **Validation:** In normal mode, the clock remained on workday 0 after 3.5 seconds and advanced to workday 1 after about 5.3 seconds. In fast-test mode, the week-one pause appeared without a countdown, stayed paused for 1.2 seconds, and continued on button click. No browser errors occurred. Re-ran the spec CPM case 1 and cost/scoring case 2; outputs matched ($22,600 total cost and 40 attempt points). Changes are left uncommitted for review.
 
 **Did it work:** Yes. Normal runs now use the requested slower pace; fast-test runs and manual weekly confirmation remain available.
+
+## 2026-12-07 — Build Step 6 scenario library and game flow
+
+**Who:** Andrew Rice
+
+**What they asked:** Continue with Step 6 after the prior stages, implement the full scenario library and game flow, provide review checks, and do not commit before approval.
+
+**What changed:**
+- Added deterministic concept catalogs and three validated activity-set variants for the 15 concepts beyond the single-family fixture, using content seed `20261207`.
+- Added sector selection, seeded distinct project draws, two attempts per project, best-attempt final scoring, and per-sector best scores in browser local storage.
+- Updated [spec.md](./spec.md) with the content-generation seed and current limits: location sampling and calibrated random events remain pending.
+
+**Validation:** Startup validation passed for all 48 fixtures. Seed `270` produced repeatable three-combination draws in each sector with no duplicate combinations. Confirmed each sector opens a matching project, all six attempts can complete through the final score, and the sector's best score is saved. The spec CPM and cost/scoring cases matched (finish day 9; $22,600 cost and 40 attempt points). `git diff --check` passed.
+
+**Did it work:** Yes. Step 6 is available for review and remains uncommitted and unpushed.
+
+## 2026-12-07 — Slow the workday and reward schedule improvement
+
+**Who:** Andrew Rice
+
+**What they asked:** Slow the workweeks further and prevent the untouched schedule from receiving 75/100 schedule points; make schedule techniques necessary to improve schedule points.
+
+**What changed:**
+- Increased normal workdays from 5 to 10 seconds. Weekly pauses still require a player click, and fast-test mode remains fast.
+- Changed schedule scoring to award 50 points between the day-35 baseline and day-40 contract date, plus 10 for each working day before baseline and minus 10 for each day late beyond contract. This preserves 100 total points for an exact contract-date and exact-budget attempt while removing the automatic 75 schedule points at baseline.
+- Updated [spec.md](./spec.md) and the How to Play, planning, and results text to explain the pacing and baseline-relative scoring.
+
+**Validation:** In normal mode, the clock stayed on workday 0 after 6 seconds and reached workday 1 after about 11 seconds. Scoring checks returned 50 points at days 35, 36, and 40; 60 at day 34; 40 at day 41; and the expected cap at day 30. A no-change full game returned 125/200 per project and 375/600 total. Shortening a critical activity by one working day moved the forecast from day 35 to day 34 and raised schedule points from 50 to 60. The 48-fixture validator, CPM case 1, cost case 2 ($22,600 total and 30 attempt points), and `git diff --check` passed.
+
+**Did it work:** Yes. An unchanged run now earns 50/100 schedule points instead of 75/100, while improving a critical-path duration increases the schedule score. Contract-date and exact-budget performance still totals 100/200. Changes remain uncommitted and unpushed for review.
+
+## 2026-12-07 — Set weekly pace and verify random events
+
+**Who:** Andrew Rice
+
+**What they asked:** Use 20 seconds per five-day workweek, verify random events, and ensure an event is likely but not guaranteed to occur during each project.
+
+**What changed:**
+- Kept normal pacing at 4 seconds per working day (20 seconds per five-day workweek), with player-controlled weekly pauses.
+- Added seeded Poisson event generation with an explicitly gameplay-only target of an 80% chance of one or more events over an unedited 35-working-day baseline. Events use the existing non-catastrophic types, repeat for both attempts, and continue to generate beyond the baseline; catastrophic events remain test-only.
+- Labeled the odds as gameplay tuning, not real-world probabilities, and documented that location-aware calibration remains pending in [spec.md](./spec.md) and the player UI.
+
+**Validation:** The normal clock remained on workday 0 after about 2 seconds and reached workday 1 after about 5 seconds total. All 48 activity sets validated and produced repeatable event streams. Across 10,000 seeded baseline streams, 79.75% contained at least one event; zero-event and multiple-event weeks occurred, and all generated impact values stayed in range. Browser-tested generated event pauses followed by the weekly review pause, continuation beyond the baseline, and a controlled weather event. Spec CPM case 1 finished on working day 9; cost/scoring case 2 returned $22,600 total cost and 30 attempt points. `git diff --check` passed.
+
+**Did it work:** Yes. Normal pace remains 4 seconds per workday; random events are now likely but not guaranteed at the agreed gameplay-tuned rate, with the calibration limitation clearly disclosed.
+
+## 2026-12-07 — Final realism and test-mode review
+
+**Who:** Andrew Rice
+
+**What they asked:** Review the game for realism and remaining test-mode features, make any final changes for review, and do not commit.
+
+**What changed:**
+- Corrected the Results-screen message that incorrectly said random events were disabled; it now says the event odds are gameplay-tuned rather than real-world probabilities.
+- Did not invent location data, project estimates, or unsupported event rates. The audit confirmed that location sampling is unfinished, 15 concepts use provisional generated content, catastrophic events remain test-only, and the hidden fast-test controls/API remain in the app.
+
+**Validation:** A browser-completed seeded attempt showed the corrected Results message and generated event log. The scenario validator passed for 4 sectors, 16 concepts, and 48 activity sets. Spec cases 1 and 2 matched their expected CPM outputs and $22,600 cost / 30-point attempt score. Across 10,000 seeded baseline streams, 79.75% had one or more events; multiple events in one week occurred and all impact values stayed within range. `git diff --check` passed.
+
+**Did it work:** The stale Results copy is corrected and the existing gameplay checks pass. Real-world calibration and removal or retention of developer test tooling still require a scope decision. No commit was made.
+
+## 2026-12-07 — Source-backed weather and QA separation
+
+**Who:** Andrew Rice
+
+**What they asked:** Make the game as realistic as possible, remove player-facing test mode, review final changes, and do not commit.
+
+**What changed:**
+- Replaced the gameplay-tuned 80% event model with seeded, monthly NOAA GHCN-Daily weather-proxy draws for four uniformly sampled illustrative U.S. reference locations. A qualifying rain/snow proxy day delays one in-progress critical outdoor activity by one working day; the player-facing copy explicitly says this is not a measured construction stoppage, daily draws do not reproduce storm clustering, and the sample is not nationally representative.
+- Disabled material-delay, rework, regional-hazard, and catastrophic events because the available sources do not support project-level occurrence and consequence rates.
+- Removed test controls and global test APIs from the normal player page. Added a separate `qa.html` harness for fast seeded testing and controlled weather injection.
+- Updated [spec.md](./spec.md), added [README.md](./README.md), and corrected the event-log description.
+
+**Validation:** The scenario library passed for 4 sectors, 16 concepts, and 48 activity sets. Spec CPM case 1 finished on working day 9; cost/scoring case 2 returned $22,600 total cost and 30 attempt points. The QA weather-rate check passed all 48 station/month combinations using 2,000 seeded draws per combination; deterministic location sampling passed across 10,000 seeds. In 500 35-working-day Phoenix samples, 105 had zero weather days and 225 had multiple days. A full seeded attempt completed with weekly and weather pauses; its retry produced the identical 13-event log. The normal player page had no test controls or exposed test API. `git diff --check` passed.
+
+**Did it work:** Yes. A repeated-event bug discovered during the full-run test was fixed by tracking dates already handled within each attempt; the same date-specific weather is still replayed on attempt 2. Project estimates for 15 concepts remain generated teaching estimates, not independently researched bids. No commit or push was made.
+
+## 2026-12-07 — Commit and publish reviewed changes
+
+**Who:** Andrew Rice
+
+**What they asked:** Commit and push all reviewed changes, then complete any remaining session cleanup.
+
+**What changed:** Prepared the validated realism, QA, documentation, and prompt-log updates for one commit. Confirmed `main` was fetched and pulled from `origin` and already up to date.
+
+**Validation:** Reused the passing scenario-library, CPM, cost/scoring, weather-rate, repeatability, and player-interface checks documented above; `git diff --check` passed.
+
+**Did it work:** Yes. The validated changes were committed and pushed to `origin/main`.
