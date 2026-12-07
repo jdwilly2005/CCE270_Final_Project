@@ -246,3 +246,19 @@
 **Validation:** The spec's mixed-relationship CPM case matched every expected ES, EF, LS, LF, and float value, including finish at working day 9 and four critical activities. Each residential fixture rendered 12 activities and calculated a working-day-35 finish with 8 critical activities. Also checked a later planned start, cycle rejection, invalid-duration rejection, and `git diff --check`. Cost, scoring, and seeded-event cases are not implemented in this stage.
 
 **Did it work:** Yes. Step 2 is committed and pushed; Step 3 is calculated, browser-tested, and ready for review without a commit.
+
+## 2026-12-07 — Commit Step 3 and build Step 4
+
+**Who:** Andrew Rice
+
+**What they asked:** Commit the approved Step 3 CPM implementation, then continue with Step 4's planning edits, costs, and scoring.
+
+**What changed:**
+- Committed and pushed Step 3 as `Calculate CPM schedules and critical paths` (`c6c2437`).
+- Added editable activity durations, planned starts, relationship types/lags, and add/remove relationship controls. New relationships are soft, cycle-forming changes are rejected, and **Reset** restores the selected fixture baseline.
+- Added 5-, 6-, and 7-day work-week choices; net-change fees; crashing and lengthening calculations; overtime, general-conditions, and liquidated-damages costs; and schedule, budget, and attempt scores. Planning and Results now display the current estimate. The clock and events remain inactive.
+- Left Step 4 changes uncommitted for review.
+
+**Validation:** The mixed-relationship CPM case matched every expected ES, EF, LS, LF, and float value. All three fixtures still calculate to working day 35, with 8 critical activities and a $95,000 baseline cost. Spec cost/scoring case 2 returned $22,600 total cost, 40 schedule points, 0 budget points, and 40 attempt points. Also tested duration crash and lengthening, planned-start fees, relationship edits and loop rejection, add/remove net changes, Reset, 6-day overtime, exact on-time/on-budget scoring, score caps, Saturday/Sunday scoring, and a schedule extended to working day 75. `git diff --check` passed. Seeded-event and live-run checks are not part of this stage.
+
+**Did it work:** Yes. Step 3 is committed and pushed; Step 4's planning, cost, and score calculations are browser-tested and ready for review without a commit.

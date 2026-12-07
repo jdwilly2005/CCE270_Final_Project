@@ -431,12 +431,16 @@
     .chart-axis { border-bottom: 1px solid var(--line); margin-bottom: 5px; }
     .axis-label {
       color: #87918c;
-      display: flex;
+      display: block;
       font-size: 10px;
-      justify-content: space-between;
+      height: 24px;
+      position: relative;
       padding: 0 2px 8px;
     }
 
+    .axis-label span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+    .axis-label span:first-child { transform: none; }
+    .axis-label span:last-child { transform: translateX(-100%); }
     .chart-row { align-items: center; min-height: 29px; }
     .chart-name {
       color: #4a5751;
@@ -518,7 +522,6 @@
     .contract-marker {
       border-left: 2px dashed #b78a4c;
       bottom: 0;
-      left: 97%;
       position: absolute;
       top: 0;
     }
@@ -585,6 +588,29 @@
     }
 
     .static-field.wide { min-width: 74px; }
+    .edit-input, .edit-select {
+      background: white;
+      border: 1px solid #d5ded7;
+      border-radius: 6px;
+      color: var(--ink);
+      font: inherit;
+      font-size: 11px;
+      min-height: 30px;
+      padding: 4px 6px;
+      width: 72px;
+    }
+
+    .edit-select { width: auto; }
+    .edit-input:focus, .edit-select:focus { border-color: #85b8a2; outline: 2px solid #d8e9df; }
+    .relationship-editor { align-items: center; display: flex; flex-wrap: wrap; gap: 5px; margin: 3px 0; min-width: 205px; }
+    .relationship-route { color: #687571; font-size: 10px; white-space: nowrap; }
+    .relationship-remove { background: transparent; border: 0; color: #9c433d; cursor: pointer; font-size: 10px; padding: 3px; }
+    .relationship-add { display: grid; gap: 8px; }
+    .relationship-add label { color: var(--muted); display: grid; font-size: 10px; gap: 3px; }
+    .workweek-choice { align-items: center; cursor: pointer; display: flex; flex: 1; font-size: 10px; gap: 4px; justify-content: center; }
+    .workweek-choice input { accent-color: var(--green); margin: 0; }
+    .workweek-choice.selected { background: var(--green-soft); border-color: #b8d0bf; color: var(--green-dark); }
+    .plan-message { min-height: 18px; }
     .side-stack { display: grid; gap: 14px; }
     .side-panel { padding: 18px; }
     .side-panel h3 { margin-bottom: 5px; }
@@ -818,7 +844,7 @@
           <span class="score-placeholder">Best score · Not played</span>
         </article>
       </div>
-      <p class="footer-note">Layout preview only. Project selection, scores, and saved progress are not active yet.</p>
+      <p class="footer-note">Sector selection and saved progress are not active; Planning calculates estimates for the selected fixture.</p>
     </section>
 
     <section class="screen" id="how-to" role="tabpanel" aria-labelledby="how-title" hidden>
@@ -869,7 +895,7 @@
           <p>Your attempt combines schedule points and budget points. The better of two attempts counts for each project, and the three project scores make up the final score.</p>
         </article>
       </div>
-      <div class="callout">This screen is instructional preview content. Scores, schedule dates, and event outcomes are not calculated in this mockup.</div>
+      <div class="callout">Planning calculates fixture schedules and cost/score estimates; the run clock and event outcomes remain previews.</div>
     </section>
 
     <section class="screen" id="planning" role="tabpanel" aria-labelledby="planning-title" hidden>
@@ -889,8 +915,8 @@
             </select>
           </div>
           <span class="tag tag-green">Planning</span>
-          <button class="button button-secondary button-small" type="button" disabled>Reset</button>
-          <button class="button button-primary" type="button" data-go="running">Start preview <span aria-hidden="true">→</span></button>
+          <button class="button button-secondary button-small" id="reset-plan" type="button">Reset</button>
+          <button class="button button-primary" id="start-plan" type="button" data-go="running">Start preview <span aria-hidden="true">→</span></button>
         </div>
       </div>
 
@@ -899,8 +925,8 @@
         <article class="card stat-card"><div class="stat-label">Contract start</div><div class="stat-value" id="fixture-start-date">Mon, Mar 1, 2027</div><div class="stat-note">Calendar date</div></article>
         <article class="card stat-card"><div class="stat-label">Contract date</div><div class="stat-value" id="fixture-contract-date">Fri, Apr 23, 2027</div><div class="stat-note" id="fixture-contract-duration">40 weekdays</div></article>
         <article class="card stat-card"><div class="stat-label">Contract budget</div><div class="stat-value" id="fixture-budget">$100,000</div><div class="stat-note">Baseline fixture value</div></article>
-        <article class="card stat-card"><div class="stat-label">Baseline finish</div><div class="stat-value" id="fixture-baseline-finish">Working day 35</div><div class="stat-note">Fri, Apr 16, 2027</div></article>
-        <article class="card stat-card"><div class="stat-label">Baseline critical path</div><div class="stat-value" id="fixture-critical-count">8 activities</div><div class="stat-note">Prevalidated fixture</div></article>
+        <article class="card stat-card"><div class="stat-label">Projected finish</div><div class="stat-value" id="fixture-baseline-finish">Working day 35</div><div class="stat-note">Fri, Apr 16, 2027</div></article>
+        <article class="card stat-card"><div class="stat-label">Critical activities</div><div class="stat-value" id="fixture-critical-count">8 activities</div><div class="stat-note">Calculated from the current plan</div></article>
         <article class="card stat-card"><div class="stat-label">General conditions</div><div class="stat-value" id="fixture-general-conditions">$1,000 / weekday</div><div class="stat-note">Site overhead</div></article>
         <article class="card stat-card"><div class="stat-label">Overtime premium</div><div class="stat-value" id="fixture-overtime">$500 / weekend day</div><div class="stat-note">Fixture value</div></article>
         <article class="card stat-card"><div class="stat-label">Liquidated damages</div><div class="stat-value" id="fixture-liquidated-damages">$1,000 / late weekday</div><div class="stat-note">Fixture value</div></article>
@@ -929,14 +955,11 @@
           <section class="card table-panel" aria-labelledby="activity-table-title">
             <div class="table-top">
               <div><h2 id="activity-table-title">Activities</h2><span class="small muted" id="selected-set-summary">Activity set SFH-01 · 12 activities · 11 relationships</span></div>
-              <div class="button-row">
-                <button class="button button-secondary button-small" type="button" disabled>＋ Add relationship</button>
-                <button class="button button-secondary button-small" type="button" disabled>− Remove</button>
-              </div>
+              <span class="small muted">Edit values; changes are previewed before Start.</span>
             </div>
             <div class="table-wrap">
               <table>
-                <thead><tr><th>ID</th><th>Activity</th><th>Normal / min</th><th>Relationship</th><th>Lag</th><th>Planned start</th><th>Base cost</th><th>Crash / day</th><th>Outdoor</th></tr></thead>
+                <thead><tr><th>ID</th><th>Activity</th><th>Duration (working days)</th><th>Relationships</th><th>Planned start (working day)</th><th>Base cost</th><th>Crash / day</th><th>Outdoor</th></tr></thead>
                 <tbody id="planning-activities-body" aria-live="polite"></tbody>
               </table>
             </div>
@@ -948,24 +971,42 @@
           <section class="card side-panel">
             <h3>Work week</h3>
             <p class="small muted">Choose the working calendar.</p>
-            <div class="choice-row" aria-label="Work week preview">
-              <span class="choice selected">5 days</span><span class="choice">6 days</span><span class="choice">7 days</span>
+            <div class="choice-row" aria-label="Work week">
+              <label class="choice workweek-choice"><input type="radio" name="work-week" value="5" checked>5 days</label>
+              <label class="choice workweek-choice"><input type="radio" name="work-week" value="6">6 days</label>
+              <label class="choice workweek-choice"><input type="radio" name="work-week" value="7">7 days</label>
             </div>
             <hr class="side-divider">
             <h3>Relationships</h3>
-            <p class="small muted">Relationship editing is shown as a layout preview.</p>
-            <button class="button button-secondary button-small" type="button" disabled>＋ Add relationship</button>
+            <p class="small muted">New relationships are soft. Cycles are rejected.</p>
+            <div class="relationship-add">
+              <label>Predecessor<select class="edit-select" id="new-rel-predecessor"></select></label>
+              <label>Successor<select class="edit-select" id="new-rel-successor"></select></label>
+              <div class="inline-meta">
+                <label>Type<select class="edit-select" id="new-rel-type"><option>FS</option><option>SS</option><option>FF</option></select></label>
+                <label>Lag (days)<input class="edit-input" id="new-rel-lag" type="number" min="0" step="1" value="0"></label>
+              </div>
+              <button class="button button-secondary button-small" id="add-relationship" type="button">＋ Add relationship</button>
+            </div>
           </section>
           <section class="card side-panel">
             <h3>Planning changes</h3>
-            <p class="small muted">Fees are displayed here after planning calculations are implemented.</p>
-            <p class="micro muted">Change-fee rate: $250 per edit (proposed).</p>
+            <p class="small muted">Estimate includes net edit fees and schedule impacts; events are excluded.</p>
+            <p class="micro muted">Change-fee rate: $250 per changed item.</p>
             <div class="cost-preview">
-              <div class="cost-line"><span>Change fees</span><strong>Not calculated</strong></div>
-              <div class="cost-line"><span>Crash / lengthening</span><strong>Not calculated</strong></div>
-              <div class="cost-line cost-total"><span>Estimated total</span><strong>—</strong></div>
+              <div class="cost-line"><span>Base activity costs</span><strong id="plan-base-cost">—</strong></div>
+              <div class="cost-line"><span>Crashing</span><strong id="plan-crash-cost">—</strong></div>
+              <div class="cost-line"><span>Lengthening refund</span><strong id="plan-lengthening-refund">—</strong></div>
+              <div class="cost-line"><span>Change fees</span><strong id="plan-change-fees">—</strong></div>
+              <div class="cost-line"><span>Overtime</span><strong id="plan-overtime-cost">—</strong></div>
+              <div class="cost-line"><span>General conditions</span><strong id="plan-general-conditions">—</strong></div>
+              <div class="cost-line"><span>Liquidated damages</span><strong id="plan-liquidated-damages">—</strong></div>
+              <div class="cost-line cost-total"><span>Estimated total</span><strong id="plan-total-cost">—</strong></div>
+              <div class="cost-line"><span>Schedule points</span><strong id="plan-schedule-points">— / 100</strong></div>
+              <div class="cost-line"><span>Budget points</span><strong id="plan-budget-points">— / 100</strong></div>
+              <div class="cost-line cost-total"><span>Attempt estimate</span><strong id="plan-attempt-score">— / 200</strong></div>
             </div>
-            <div class="callout" style="margin-top: 13px">Start opens a static running-screen preview. It does not start a clock.</div>
+            <div class="callout plan-message" id="plan-message" role="status" aria-live="polite" style="margin-top: 13px">No edits yet. Start preview will apply the displayed estimate.</div>
           </section>
         </aside>
       </div>
@@ -991,9 +1032,9 @@
       </div>
 
       <div class="stat-grid" style="margin-top: 14px">
-        <article class="card stat-card"><div class="stat-label">Current work week</div><div class="stat-value">5-day week</div><div class="stat-note">No weekend work shown</div></article>
-        <article class="card stat-card"><div class="stat-label">Finish forecast</div><div class="stat-value">Not calculated</div><div class="stat-note">Compared with contract date</div></article>
-        <article class="card stat-card"><div class="stat-label">Cost to date</div><div class="stat-value">Not calculated</div><div class="stat-note">Forecast total unavailable</div></article>
+        <article class="card stat-card"><div class="stat-label">Current work week</div><div class="stat-value" id="running-workweek-display">5-day week</div><div class="stat-note">Weekend work and premium follow this setting</div></article>
+        <article class="card stat-card"><div class="stat-label">Finish forecast</div><div class="stat-value" id="running-finish-forecast">Not calculated</div><div class="stat-note">Compared with contract date</div></article>
+        <article class="card stat-card"><div class="stat-label">Estimated total cost</div><div class="stat-value" id="running-cost-forecast">Not calculated</div><div class="stat-note">Planning estimate; events excluded</div></article>
         <article class="card stat-card"><div class="stat-label">Contract date</div><div class="stat-value">Fri, Apr 23, 2027</div><div class="stat-note">40th weekday</div></article>
       </div>
 
@@ -1001,7 +1042,7 @@
         <div class="schedule-main">
           <section class="card panel">
             <div class="panel-heading">
-              <div><h2>Live schedule</h2><p class="small muted" style="margin: 0">Calculated baseline schedule · run state remains static</p></div>
+              <div><h2>Live schedule</h2><p class="small muted" style="margin: 0">Current planned schedule · run state remains static</p></div>
               <div class="chart-legend"><span class="legend-item"><span class="legend-swatch critical"></span>Critical · CP</span><span class="legend-item"><span class="legend-swatch"></span>Other activity</span></div>
             </div>
             <div class="chart-scroll">
@@ -1010,7 +1051,7 @@
                 <div id="running-chart-rows" aria-live="polite"></div>
               </div>
             </div>
-            <p class="chart-caption">The baseline schedule is calculated; the today line and run clock remain static. Events are not active.</p>
+            <p class="chart-caption">The current plan schedule is calculated; the today line and run clock remain static. Events are not active.</p>
             <div class="table-wrap" style="margin-top: 14px">
               <table>
                 <thead><tr><th>ID</th><th>Activity</th><th>Status</th><th>Remaining</th><th>Change</th></tr></thead>
@@ -1030,8 +1071,8 @@
             <p class="small muted">Controls are visual only in this step.</p>
             <div class="button-row"><button class="button button-secondary button-small" type="button" disabled>Pause</button><button class="button button-secondary button-small" type="button" data-go="results">End preview</button></div>
             <hr class="side-divider">
-            <div class="cost-line"><span>Cost to date</span><strong>—</strong></div>
-            <div class="cost-line" style="margin-top: 8px"><span>Forecast finish</span><strong>—</strong></div>
+            <div class="cost-line"><span>Estimated total cost</span><strong id="running-cost-sidebar">—</strong></div>
+            <div class="cost-line" style="margin-top: 8px"><span>Forecast finish</span><strong id="running-finish-sidebar">—</strong></div>
           </section>
           <section class="card side-panel">
             <h3>Event log</h3>
@@ -1057,33 +1098,34 @@
     <section class="screen" id="results" role="tabpanel" aria-labelledby="results-title" hidden>
       <div class="page-heading">
         <div>
-          <p class="eyebrow">Project 1 · Attempt 1 complete</p>
+          <p class="eyebrow">Project 1 · Planning estimate</p>
           <h1 id="results-title">Project results</h1>
-          <p class="muted" style="margin: 0">New single-family home · score and cost fields are placeholders.</p>
+          <p class="muted" id="result-project-description" style="margin: 0">New single-family home · current plan estimate.</p>
         </div>
-        <span class="tag tag-green">Results preview</span>
+        <span class="tag tag-green">Estimate</span>
       </div>
 
       <div class="results-grid">
-        <article class="card result-card"><div class="stat-label">Actual finish</div><div class="stat-value">Not calculated</div><div class="stat-note">Compared with contract date</div></article>
-        <article class="card result-card"><div class="stat-label">Total cost</div><div class="stat-value">Not calculated</div><div class="stat-note">Contract budget · $100,000</div></article>
-        <article class="card result-card"><div class="stat-label">Schedule points</div><div class="stat-value">— / 100</div><div class="stat-note">Early or late finish</div></article>
-        <article class="card result-card"><div class="stat-label">Budget points</div><div class="stat-value">— / 100</div><div class="stat-note">Over or under budget</div></article>
-        <article class="card result-card"><div class="stat-label">Attempt score</div><div class="stat-value">— / 200</div><div class="stat-note">Schedule points + budget points</div></article>
+        <article class="card result-card"><div class="stat-label">Forecast finish</div><div class="stat-value" id="result-finish">Not calculated</div><div class="stat-note" id="result-finish-note">Compared with contract date</div></article>
+        <article class="card result-card"><div class="stat-label">Total cost</div><div class="stat-value" id="result-total-cost">Not calculated</div><div class="stat-note">Contract budget · $100,000</div></article>
+        <article class="card result-card"><div class="stat-label">Schedule points</div><div class="stat-value" id="result-schedule-points">— / 100</div><div class="stat-note">Early or late finish</div></article>
+        <article class="card result-card"><div class="stat-label">Budget points</div><div class="stat-value" id="result-budget-points">— / 100</div><div class="stat-note">Over or under budget</div></article>
+        <article class="card result-card"><div class="stat-label">Attempt score</div><div class="stat-value" id="result-attempt-score">— / 200</div><div class="stat-note">Schedule points + budget points</div></article>
       </div>
 
       <div class="result-layout">
         <section class="card panel">
           <div class="panel-heading"><div><h2>Cost breakdown</h2><p class="small muted" style="margin: 0">Whole-dollar categories</p></div></div>
           <div class="breakdown">
-            <div class="cost-line"><span>Base activity costs</span><strong>—</strong></div>
-            <div class="cost-line"><span>Crashing</span><strong>—</strong></div>
-            <div class="cost-line"><span>Lengthening refunds</span><strong>—</strong></div>
-            <div class="cost-line"><span>Change fees</span><strong>—</strong></div>
-            <div class="cost-line"><span>Overtime</span><strong>—</strong></div>
-            <div class="cost-line"><span>Events</span><strong>—</strong></div>
-            <div class="cost-line"><span>General conditions</span><strong>—</strong></div>
-            <div class="cost-line"><span>Liquidated damages</span><strong>—</strong></div>
+            <div class="cost-line"><span>Base activity costs</span><strong id="result-base-cost">—</strong></div>
+            <div class="cost-line"><span>Crashing</span><strong id="result-crash-cost">—</strong></div>
+            <div class="cost-line"><span>Lengthening refunds</span><strong id="result-lengthening-refund">—</strong></div>
+            <div class="cost-line"><span>Change fees</span><strong id="result-change-fees">—</strong></div>
+            <div class="cost-line"><span>Overtime</span><strong id="result-overtime-cost">—</strong></div>
+            <div class="cost-line"><span>Events</span><strong id="result-event-cost">—</strong></div>
+            <div class="cost-line"><span>General conditions</span><strong id="result-general-conditions">—</strong></div>
+            <div class="cost-line"><span>Liquidated damages</span><strong id="result-liquidated-damages">—</strong></div>
+            <div class="cost-line cost-total"><span>Total cost</span><strong id="result-breakdown-total">—</strong></div>
           </div>
         </section>
         <section class="card panel">
@@ -1095,7 +1137,7 @@
           </div>
         </section>
       </div>
-      <div class="callout" style="margin-top: 16px">This is a results layout preview. No actual finish, cost, or score is produced.</div>
+      <div class="callout" id="result-status" style="margin-top: 16px">This screen shows the current planning estimate; the run clock and events are not active.</div>
     </section>
 
     <section class="screen" id="final-score" role="tabpanel" aria-labelledby="final-title" hidden>
@@ -1152,16 +1194,22 @@
         county: "Maricopa County",
         startDate: "Mon, Mar 1, 2027",
         contractDate: "Fri, Apr 23, 2027",
+        startDateISO: "2027-03-01",
         contractDuration: "40 weekdays",
         budget: "$100,000",
+        budgetAmount: 100000,
         baselineFinish: "Working day 35",
         baselineFinishDate: "Fri, Apr 16, 2027",
         baselineCost: "$95,000",
         criticalActivityCount: "8 activities",
         generalConditions: "$1,000 / weekday",
+        generalConditionsRate: 1000,
         overtimePremium: "$500 / weekend day",
+        overtimePremiumRate: 500,
         liquidatedDamages: "$1,000 / late weekday",
-        changeFee: "$250 / edit"
+        liquidatedDamagesRate: 1000,
+        changeFee: "$250 / edit",
+        changeFeeAmount: 250
       },
       commonRelationships: [
         { predecessor: "C01", successor: "C02", type: "FS", lag: 0, strength: "Hard" },
@@ -1234,6 +1282,11 @@
     const screens = Array.from(document.querySelectorAll(".screen"));
     const tabs = Array.from(document.querySelectorAll("[data-screen]"));
     const activityById = new Map(residentialSingleFamily.catalog.map((activity) => [activity.id, activity]));
+    let activeSet = null;
+    let baselinePlan = null;
+    let currentPlan = null;
+    let currentSchedule = null;
+    let currentEstimate = null;
 
     function getRequiredElement(id) {
       const element = document.getElementById(id);
@@ -1347,9 +1400,140 @@
 
     window.calculateCPM = calculateCPM;
 
-    function renderChartRows(containerId, activities, schedule, isRunning) {
+    function parseISODate(value) {
+      const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+      if (!match) throw new Error("Start date must use YYYY-MM-DD format");
+      const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+      if (date.toISOString().slice(0, 10) !== value) throw new Error(`Invalid calendar date: ${value}`);
+      return date;
+    }
+
+    function addCalendarDays(date, count) {
+      const result = new Date(date);
+      result.setUTCDate(result.getUTCDate() + count);
+      return result;
+    }
+
+    function isWeekday(date) {
+      const day = date.getUTCDay();
+      return day >= 1 && day <= 5;
+    }
+
+    function isWorkingDay(date, workWeekDays) {
+      const day = date.getUTCDay();
+      return day >= 1 && day <= 5 || workWeekDays >= 6 && day === 6 || workWeekDays === 7 && day === 0;
+    }
+
+    function dateAtWorkingDay(startDate, dayNumber, workWeekDays) {
+      const date = parseISODate(startDate);
+      if (dayNumber === 0) return date;
+      let completedDays = 0;
+      while (completedDays < dayNumber) {
+        if (isWorkingDay(date, workWeekDays)) completedDays += 1;
+        if (completedDays < dayNumber) date.setUTCDate(date.getUTCDate() + 1);
+      }
+      return date;
+    }
+
+    function countWeekdaysInclusive(startDate, endDate) {
+      let count = 0;
+      for (let date = new Date(startDate); date <= endDate; date.setUTCDate(date.getUTCDate() + 1)) {
+        if (isWeekday(date)) count += 1;
+      }
+      return count;
+    }
+
+    function weekdayDistance(startDate, endDate) {
+      if (startDate.getTime() === endDate.getTime()) return 0;
+      const direction = startDate < endDate ? 1 : -1;
+      let count = 0;
+      for (let date = addCalendarDays(startDate, direction); direction > 0 ? date <= endDate : date >= endDate; date.setUTCDate(date.getUTCDate() + direction)) {
+        if (isWeekday(date)) count += 1;
+      }
+      return count * direction;
+    }
+
+    function countWeekendWorkdays(startDate, endDate, workWeekDays) {
+      if (workWeekDays === 5) return 0;
+      let count = 0;
+      for (let date = new Date(startDate); date <= endDate; date.setUTCDate(date.getUTCDate() + 1)) {
+        const day = date.getUTCDay();
+        if (day === 6 || workWeekDays === 7 && day === 0) count += 1;
+      }
+      return count;
+    }
+
+    function calculateCostAndScore(input) {
+      if (!input || typeof input !== "object") throw new TypeError("Cost and scoring inputs must be an object");
+      const amountFields = [
+        "budget", "baseCost", "crashCost", "lengtheningRefund", "changeFees",
+        "overtimePremiumRate", "eventCost", "generalConditionsRate", "liquidatedDamagesRate"
+      ];
+      amountFields.forEach((field) => {
+        const value = input[field] === undefined ? 0 : input[field];
+        if (!Number.isFinite(value) || value < 0) throw new Error(`${field} must be a non-negative amount`);
+      });
+      if (!Number.isFinite(input.budget) || input.budget <= 0) throw new Error("Budget must be greater than zero");
+      if (!Number.isInteger(input.actualFinishWorkingDay) || input.actualFinishWorkingDay < 1) {
+        throw new Error("Actual finish must be a positive whole working day");
+      }
+      if (!Number.isInteger(input.contractWeekdays) || input.contractWeekdays < 1) {
+        throw new Error("Contract duration must be a positive whole number of weekdays");
+      }
+      if (![5, 6, 7].includes(input.workWeekDays)) throw new Error("Work week must be 5, 6, or 7 days");
+
+      const start = parseISODate(input.startDate);
+      const actualFinish = dateAtWorkingDay(input.startDate, input.actualFinishWorkingDay, input.workWeekDays);
+      const contractDate = dateAtWorkingDay(input.startDate, input.contractWeekdays, 5);
+      let scoreFinish = actualFinish;
+      if (scoreFinish.getUTCDay() === 6) scoreFinish = addCalendarDays(scoreFinish, -1);
+      if (scoreFinish.getUTCDay() === 0) scoreFinish = addCalendarDays(scoreFinish, -2);
+      const daysEarly = weekdayDistance(scoreFinish, contractDate);
+      const weekdaysElapsed = countWeekdaysInclusive(start, actualFinish);
+      const weekendDaysWorked = countWeekendWorkdays(start, actualFinish, input.workWeekDays);
+      const generalConditions = weekdaysElapsed * (input.generalConditionsRate || 0);
+      const liquidatedDamages = Math.max(0, -daysEarly) * (input.liquidatedDamagesRate || 0);
+      const overtimeCost = weekendDaysWorked * (input.overtimePremiumRate || 0);
+      const totalCost = Math.round(
+        (input.baseCost || 0) + (input.crashCost || 0) - (input.lengtheningRefund || 0)
+        + (input.changeFees || 0) + overtimeCost + (input.eventCost || 0)
+        + generalConditions + liquidatedDamages
+      );
+      const schedulePoints = Math.max(0, Math.min(100, 50 + 5 * daysEarly));
+      const budgetVariance = (input.budget - totalCost) / input.budget * 100;
+      const budgetPoints = Math.round(Math.max(0, Math.min(100, 50 + 5 * budgetVariance)));
+
+      return {
+        actualFinishDate: actualFinish.toISOString().slice(0, 10),
+        contractDate: contractDate.toISOString().slice(0, 10),
+        daysEarly,
+        weekdaysElapsed,
+        weekendDaysWorked,
+        generalConditions,
+        liquidatedDamages,
+        overtimeCost,
+        totalCost,
+        schedulePoints,
+        budgetVariance,
+        budgetPoints,
+        attemptScore: schedulePoints + budgetPoints
+      };
+    }
+
+    window.calculateCostAndScore = calculateCostAndScore;
+
+    function renderChartRows(containerId, activities, schedule, isRunning, projectFinish) {
       const container = getRequiredElement(containerId);
       container.replaceChildren();
+      const scaleDays = Math.max(40, Math.ceil(projectFinish / 10) * 10);
+      const axisLabels = container.closest(".chart-inner").querySelector(".axis-label");
+      axisLabels.replaceChildren();
+      [1, ...Array.from({ length: scaleDays / 10 }, (_value, index) => (index + 1) * 10)].forEach((day) => {
+        const label = document.createElement("span");
+        label.textContent = `Day ${day}`;
+        label.style.left = `${(day - 1) / scaleDays * 100}%`;
+        axisLabels.append(label);
+      });
 
       activities.forEach((activity, index) => {
         const result = schedule.get(activity.id);
@@ -1365,9 +1549,10 @@
 
         const track = document.createElement("div");
         track.className = "chart-track";
-        const startPercent = result.ES / 40 * 100;
-        const durationPercent = activity.duration / 40 * 100;
-        const floatPercent = result.totalFloat / 40 * 100;
+        track.style.backgroundSize = `${10 / scaleDays * 100}% 100%`;
+        const startPercent = result.ES / scaleDays * 100;
+        const durationPercent = activity.duration / scaleDays * 100;
+        const floatPercent = result.totalFloat / scaleDays * 100;
         const bar = document.createElement("span");
         bar.className = result.critical ? "bar critical" : "bar";
         bar.style.setProperty("--start", `${startPercent}%`);
@@ -1401,6 +1586,7 @@
 
         const contractMarker = document.createElement("span");
         contractMarker.className = "contract-marker";
+        contractMarker.style.left = `${40 / scaleDays * 100}%`;
         if (index === 0) {
           const markerLabel = document.createElement("span");
           markerLabel.className = "marker-label";
@@ -1426,20 +1612,247 @@
       });
     }
 
+    function clonePlan(plan) {
+      return {
+        activities: plan.activities.map((activity) => ({ ...activity })),
+        relationships: plan.relationships.map((relationship) => ({ ...relationship })),
+        workWeekDays: plan.workWeekDays
+      };
+    }
+
+    function relationshipKey(relationship) {
+      return `${relationship.predecessor}\u0000${relationship.successor}`;
+    }
+
+    function countNetChanges() {
+      const baselineActivities = new Map(baselinePlan.activities.map((activity) => [activity.id, activity]));
+      let count = currentPlan.activities.reduce((total, activity) => {
+        const baseline = baselineActivities.get(activity.id);
+        return total + Number(activity.duration !== baseline.duration)
+          + Number(activity.plannedStartDay !== baseline.plannedStartDay);
+      }, 0);
+
+      const baselineRelationships = new Map(baselinePlan.relationships.map((relationship) => [relationshipKey(relationship), relationship]));
+      const currentRelationships = new Map(currentPlan.relationships.map((relationship) => [relationshipKey(relationship), relationship]));
+      currentRelationships.forEach((relationship, key) => {
+        const baseline = baselineRelationships.get(key);
+        if (!baseline) {
+          count += 1;
+          return;
+        }
+        count += Number(relationship.type !== baseline.type) + Number(relationship.lag !== baseline.lag);
+      });
+      baselineRelationships.forEach((_relationship, key) => {
+        if (!currentRelationships.has(key)) count += 1;
+      });
+      count += Number(currentPlan.workWeekDays !== baselinePlan.workWeekDays);
+      return count;
+    }
+
+    function getPlanningEstimate(project, calculation) {
+      const baselineActivities = new Map(baselinePlan.activities.map((activity) => [activity.id, activity]));
+      const baseCost = currentPlan.activities.reduce((total, activity) => total + activity.baseCost, 0);
+      let crashCost = 0;
+      let lengtheningRefund = 0;
+      currentPlan.activities.forEach((activity) => {
+        const baseline = baselineActivities.get(activity.id);
+        const daysShortened = Math.max(0, baseline.duration - activity.duration);
+        const daysAdded = Math.max(0, activity.duration - baseline.duration);
+        crashCost += daysShortened * activity.crashCostPerDay;
+        lengtheningRefund += daysAdded * activity.crashCostPerDay * 0.5;
+      });
+      const changeFees = countNetChanges() * project.changeFeeAmount;
+      const score = calculateCostAndScore({
+        budget: project.budgetAmount,
+        baseCost,
+        crashCost,
+        lengtheningRefund,
+        changeFees,
+        overtimePremiumRate: project.overtimePremiumRate,
+        eventCost: 0,
+        generalConditionsRate: project.generalConditionsRate,
+        liquidatedDamagesRate: project.liquidatedDamagesRate,
+        startDate: project.startDateISO,
+        contractWeekdays: 40,
+        actualFinishWorkingDay: calculation.projectFinish,
+        workWeekDays: currentPlan.workWeekDays
+      });
+      return { ...score, baseCost, crashCost, lengtheningRefund, changeFees, eventCost: 0 };
+    }
+
+    function formatMoney(amount) {
+      return `$${Math.round(amount).toLocaleString("en-US")}`;
+    }
+
+    function formatDate(dateString) {
+      return new Intl.DateTimeFormat("en-US", {
+        weekday: "short", month: "short", day: "numeric", year: "numeric", timeZone: "UTC"
+      }).format(parseISODate(dateString));
+    }
+
+    function renderEstimate(project, calculation, activities, relationships, schedule) {
+      currentEstimate = getPlanningEstimate(project, calculation);
+      const estimate = currentEstimate;
+      const values = {
+        "plan-base-cost": estimate.baseCost,
+        "plan-crash-cost": estimate.crashCost,
+        "plan-lengthening-refund": estimate.lengtheningRefund,
+        "plan-change-fees": estimate.changeFees,
+        "plan-overtime-cost": estimate.overtimeCost,
+        "plan-general-conditions": estimate.generalConditions,
+        "plan-liquidated-damages": estimate.liquidatedDamages,
+        "plan-total-cost": estimate.totalCost,
+        "result-base-cost": estimate.baseCost,
+        "result-crash-cost": estimate.crashCost,
+        "result-lengthening-refund": estimate.lengtheningRefund,
+        "result-change-fees": estimate.changeFees,
+        "result-overtime-cost": estimate.overtimeCost,
+        "result-event-cost": estimate.eventCost,
+        "result-general-conditions": estimate.generalConditions,
+        "result-liquidated-damages": estimate.liquidatedDamages,
+        "result-breakdown-total": estimate.totalCost
+      };
+      Object.entries(values).forEach(([id, value]) => {
+        getRequiredElement(id).textContent = formatMoney(value);
+      });
+      getRequiredElement("plan-schedule-points").textContent = `${estimate.schedulePoints} / 100`;
+      getRequiredElement("plan-budget-points").textContent = `${estimate.budgetPoints} / 100`;
+      getRequiredElement("plan-attempt-score").textContent = `${estimate.attemptScore} / 200`;
+
+      getRequiredElement("result-finish").textContent = formatDate(estimate.actualFinishDate);
+      getRequiredElement("result-finish-note").textContent = estimate.daysEarly > 0
+        ? `${estimate.daysEarly} weekdays early · Contract ${formatDate(estimate.contractDate)}`
+        : estimate.daysEarly < 0
+          ? `${Math.abs(estimate.daysEarly)} weekdays late · Contract ${formatDate(estimate.contractDate)}`
+          : `On time · Contract ${formatDate(estimate.contractDate)}`;
+      getRequiredElement("result-total-cost").textContent = formatMoney(estimate.totalCost);
+      getRequiredElement("result-schedule-points").textContent = `${estimate.schedulePoints} / 100`;
+      getRequiredElement("result-budget-points").textContent = `${estimate.budgetPoints} / 100`;
+      getRequiredElement("result-attempt-score").textContent = `${estimate.attemptScore} / 200`;
+      getRequiredElement("result-status").textContent = "Planning estimate only. No clock or event costs are included.";
+      getRequiredElement("running-finish-forecast").textContent = formatDate(estimate.actualFinishDate);
+      getRequiredElement("running-cost-forecast").textContent = formatMoney(estimate.totalCost);
+      getRequiredElement("running-cost-sidebar").textContent = formatMoney(estimate.totalCost);
+      getRequiredElement("running-finish-sidebar").textContent = formatDate(estimate.actualFinishDate);
+      getRequiredElement("running-workweek-display").textContent = `${currentPlan.workWeekDays}-day week`;
+      getRequiredElement("result-project-description").textContent = `${project.name} · current plan estimate.`;
+
+      renderChartRows("planning-chart-rows", activities, schedule, false, calculation.projectFinish);
+      renderChartRows("running-chart-rows", activities, schedule, true, calculation.projectFinish);
+      renderActivityRows("planning-activities-body", activities, relationships, schedule);
+      renderRelationshipFormOptions(activities);
+      document.querySelectorAll(".workweek-choice").forEach((choice) => {
+        const input = choice.querySelector("input");
+        input.checked = Number(input.value) === currentPlan.workWeekDays;
+        choice.classList.toggle("selected", input.checked);
+      });
+    }
+
+    function renderRelationshipFormOptions(activities) {
+      ["new-rel-predecessor", "new-rel-successor"].forEach((id) => {
+        const select = getRequiredElement(id);
+        const selected = select.value;
+        select.replaceChildren();
+        activities.forEach((activity) => {
+          const option = document.createElement("option");
+          option.value = activity.id;
+          option.textContent = activity.id;
+          select.append(option);
+        });
+        if (activities.some((activity) => activity.id === selected)) select.value = selected;
+      });
+    }
+
+    function appendInputCell(row, input) {
+      const cell = document.createElement("td");
+      cell.append(input);
+      row.append(cell);
+    }
+
+    function createEditInput({ type = "number", value = "", min, max, placeholder, label, dataset = {} }) {
+      const input = document.createElement("input");
+      input.className = "edit-input";
+      input.type = type;
+      input.value = value;
+      input.setAttribute("aria-label", label);
+      if (min !== undefined) input.min = String(min);
+      if (max !== undefined) input.max = String(max);
+      if (placeholder) input.placeholder = placeholder;
+      if (type === "number") input.step = "1";
+      Object.entries(dataset).forEach(([key, dataValue]) => {
+        input.dataset[key] = dataValue;
+      });
+      return input;
+    }
+
     function renderActivityRows(containerId, activities, relationships, schedule) {
       const body = getRequiredElement(containerId);
       body.replaceChildren();
 
       activities.forEach((activity) => {
         const row = document.createElement("tr");
-        const relationship = relationships.find((item) => item.successor === activity.id);
         const result = schedule.get(activity.id);
         addCell(row, activity.id);
         addCell(row, activity.name);
-        addCell(row, `${activity.duration} / ${activity.minimumDuration} days`, "static-field wide");
-        addCell(row, relationship ? `${relationship.predecessor} · ${relationship.type} · ${relationship.strength}` : "—");
-        addCell(row, relationship ? `${relationship.lag} days` : "—", relationship ? "static-field" : "");
-        addCell(row, `Day ${result.ES + 1}`, "static-field wide");
+        appendInputCell(row, createEditInput({
+          value: activity.duration,
+          min: activity.minimumDuration,
+          max: activity.normalDuration + 5,
+          label: `${activity.id} duration in working days`,
+          dataset: { planField: "duration", activityId: activity.id }
+        }));
+
+        const relationshipCell = document.createElement("td");
+        const activityRelationships = relationships.filter((item) => item.successor === activity.id);
+        if (!activityRelationships.length) {
+          relationshipCell.textContent = "No predecessors";
+        }
+        activityRelationships.forEach((relationship) => {
+          const editor = document.createElement("div");
+          editor.className = "relationship-editor";
+          const route = document.createElement("span");
+          route.className = "relationship-route";
+          route.textContent = `${relationship.predecessor} → ${relationship.successor} · ${relationship.strength.toLowerCase()}`;
+          const type = document.createElement("select");
+          type.className = "edit-select";
+          type.setAttribute("aria-label", `${relationship.predecessor} to ${relationship.successor} relationship type`);
+          type.dataset.planRelField = "type";
+          type.dataset.predecessor = relationship.predecessor;
+          type.dataset.successor = relationship.successor;
+          ["FS", "SS", "FF"].forEach((value) => {
+            const option = document.createElement("option");
+            option.value = value;
+            option.textContent = value;
+            type.append(option);
+          });
+          type.value = relationship.type;
+          const lag = createEditInput({
+            value: relationship.lag,
+            min: 0,
+            label: `${relationship.predecessor} to ${relationship.successor} lag in working days`,
+            dataset: { planRelField: "lag", predecessor: relationship.predecessor, successor: relationship.successor }
+          });
+          const remove = document.createElement("button");
+          remove.className = "relationship-remove";
+          remove.type = "button";
+          remove.textContent = "Remove";
+          remove.setAttribute("aria-label", `Remove relationship ${relationship.predecessor} to ${relationship.successor}`);
+          remove.dataset.removeRelationship = "true";
+          remove.dataset.predecessor = relationship.predecessor;
+          remove.dataset.successor = relationship.successor;
+          editor.append(route, type, lag, remove);
+          relationshipCell.append(editor);
+        });
+        row.append(relationshipCell);
+
+        appendInputCell(row, createEditInput({
+          value: activity.plannedStartDay ?? "",
+          min: result.ES + 1,
+          max: result.LS + 1,
+          placeholder: `Day ${result.ES + 1}`,
+          label: `${activity.id} planned start day`,
+          dataset: { planField: "plannedStart", activityId: activity.id }
+        }));
         addCell(row, `$${activity.baseCost.toLocaleString("en-US")}`);
         addCell(row, `$${activity.crashCostPerDay.toLocaleString("en-US")} / day`);
         addCell(row, activity.outdoor ? "Yes" : "No");
@@ -1454,40 +1867,161 @@
       const activities = set.activityIds.map((id) => {
         const activity = activityById.get(id);
         if (!activity) throw new Error(`Activity ${id} is missing from the residential catalog`);
-        return activity;
+        return { ...activity, normalDuration: activity.duration, plannedStartDay: null };
       });
       const relationships = [...residentialSingleFamily.commonRelationships, ...set.additionalRelationships];
       const project = residentialSingleFamily.project;
-      const calculation = calculateCPM(activities, relationships);
-      const schedule = new Map(calculation.activities.map((activity) => [activity.id, activity]));
+      activeSet = set;
+      baselinePlan = { activities, relationships, workWeekDays: 5 };
+      currentPlan = clonePlan(baselinePlan);
 
       getRequiredElement("planning-set-id").textContent = set.id;
       getRequiredElement("planning-project-description").textContent = project.description;
-      getRequiredElement("selected-set-summary").textContent = `${set.id} · ${set.name} · ${activities.length} activities · ${relationships.length} relationships`;
       getRequiredElement("fixture-location").textContent = project.location;
       getRequiredElement("fixture-county").textContent = project.county;
       getRequiredElement("fixture-start-date").textContent = project.startDate;
       getRequiredElement("fixture-contract-date").textContent = project.contractDate;
       getRequiredElement("fixture-contract-duration").textContent = project.contractDuration;
       getRequiredElement("fixture-budget").textContent = project.budget;
-      getRequiredElement("fixture-baseline-finish").textContent = `Working day ${calculation.projectFinish}`;
-      getRequiredElement("fixture-baseline-finish").nextElementSibling.textContent = project.baselineFinishDate;
-      getRequiredElement("fixture-critical-count").textContent = `${calculation.activities.filter((activity) => activity.critical).length} activities`;
       getRequiredElement("fixture-general-conditions").textContent = project.generalConditions;
       getRequiredElement("fixture-overtime").textContent = project.overtimePremium;
       getRequiredElement("fixture-liquidated-damages").textContent = project.liquidatedDamages;
-      getRequiredElement("fixture-status").textContent = `${set.id} — ${set.name}: calculated finish is working day ${calculation.projectFinish}; ${calculation.activities.filter((activity) => activity.critical).length} activities have zero total float.`;
       getRequiredElement("running-set-id").textContent = set.id;
       getRequiredElement("running-project-description").textContent = `${project.name} · ${project.location}`;
 
-      renderChartRows("planning-chart-rows", activities, schedule, false);
-      renderChartRows("running-chart-rows", activities, schedule, true);
-      renderActivityRows("planning-activities-body", activities, relationships, schedule);
+      renderPlanning();
+    }
+
+    function renderPlanning() {
+      const project = residentialSingleFamily.project;
+      const calculation = calculateCPM(currentPlan.activities.map((activity) => ({
+        ...activity,
+        plannedStart: activity.plannedStartDay === null ? 0 : activity.plannedStartDay - 1
+      })), currentPlan.relationships);
+      currentSchedule = new Map(calculation.activities.map((activity) => [activity.id, activity]));
+      const activities = currentPlan.activities;
+      const relationships = currentPlan.relationships;
+      const criticalCount = calculation.activities.filter((activity) => activity.critical).length;
+      const finishDate = dateAtWorkingDay(project.startDateISO, calculation.projectFinish, currentPlan.workWeekDays);
+
+      getRequiredElement("selected-set-summary").textContent = `${activeSet.id} · ${activeSet.name} · ${activities.length} activities · ${relationships.length} relationships`;
+      getRequiredElement("fixture-baseline-finish").textContent = `Working day ${calculation.projectFinish}`;
+      getRequiredElement("fixture-baseline-finish").nextElementSibling.textContent = formatDate(finishDate.toISOString().slice(0, 10));
+      getRequiredElement("fixture-critical-count").textContent = `${criticalCount} activities`;
+      getRequiredElement("fixture-status").textContent = `${activeSet.id} — ${activeSet.name}: calculated finish is working day ${calculation.projectFinish}; ${criticalCount} activities have zero total float.`;
+      getRequiredElement("result-total-cost").nextElementSibling.textContent = `Contract budget · ${formatMoney(project.budgetAmount)}`;
+      getRequiredElement("result-status").textContent = "Planning estimate only. No clock or event costs are included.";
+      renderEstimate(project, calculation, activities, relationships, currentSchedule);
     }
 
     const activitySetSelect = getRequiredElement("activity-set-select");
     activitySetSelect.addEventListener("change", (event) => {
       renderActivitySet(event.target.value);
+    });
+
+    function applyPlanEdit(description, edit) {
+      const previous = clonePlan(currentPlan);
+      try {
+        edit();
+        renderPlanning();
+        getRequiredElement("plan-message").textContent = `${description} updated. Net change fees: ${formatMoney(currentEstimate.changeFees)}.`;
+      } catch (error) {
+        currentPlan = previous;
+        renderPlanning();
+        getRequiredElement("plan-message").textContent = `Change rejected: ${error.message}`;
+      }
+    }
+
+    getRequiredElement("planning-activities-body").addEventListener("change", (event) => {
+      const target = event.target;
+      if (target.dataset.planField) {
+        const activity = currentPlan.activities.find((item) => item.id === target.dataset.activityId);
+        if (!activity) throw new Error(`Unknown activity: ${target.dataset.activityId}`);
+        if (target.dataset.planField === "duration") {
+          const value = Number(target.value);
+          if (!Number.isInteger(value) || value < activity.minimumDuration || value > activity.normalDuration + 5) {
+            getRequiredElement("plan-message").textContent = `Duration must be between ${activity.minimumDuration} and ${activity.normalDuration + 5} working days.`;
+            renderPlanning();
+            return;
+          }
+          applyPlanEdit(`${activity.id} duration`, () => { activity.duration = value; });
+        } else {
+          const value = target.value === "" ? null : Number(target.value);
+          const result = currentSchedule.get(activity.id);
+          if (value !== null && (!Number.isInteger(value) || value < result.ES + 1 || value > result.LS + 1)) {
+            getRequiredElement("plan-message").textContent = `Planned start must be between working day ${result.ES + 1} and ${result.LS + 1}.`;
+            renderPlanning();
+            return;
+          }
+          applyPlanEdit(`${activity.id} planned start`, () => { activity.plannedStartDay = value; });
+        }
+      } else if (target.dataset.planRelField) {
+        const relationship = currentPlan.relationships.find((item) =>
+          item.predecessor === target.dataset.predecessor && item.successor === target.dataset.successor
+        );
+        if (!relationship) throw new Error("The edited relationship no longer exists");
+        if (target.dataset.planRelField === "lag") {
+          const value = Number(target.value);
+          if (!Number.isInteger(value) || value < 0) {
+            getRequiredElement("plan-message").textContent = "Relationship lag must be a non-negative whole number of working days.";
+            renderPlanning();
+            return;
+          }
+          applyPlanEdit("Relationship lag", () => { relationship.lag = value; });
+        } else {
+          applyPlanEdit("Relationship type", () => { relationship.type = target.value; });
+        }
+      }
+    });
+
+    getRequiredElement("planning-activities-body").addEventListener("click", (event) => {
+      const button = event.target.closest("[data-remove-relationship]");
+      if (!button) return;
+      applyPlanEdit("Relationship removal", () => {
+        currentPlan.relationships = currentPlan.relationships.filter((relationship) =>
+          relationship.predecessor !== button.dataset.predecessor || relationship.successor !== button.dataset.successor
+        );
+      });
+    });
+
+    document.querySelectorAll("[name='work-week']").forEach((radio) => {
+      radio.addEventListener("change", () => {
+        if (!radio.checked) return;
+        applyPlanEdit("Work week", () => { currentPlan.workWeekDays = Number(radio.value); });
+      });
+    });
+
+    getRequiredElement("add-relationship").addEventListener("click", () => {
+      const relationship = {
+        predecessor: getRequiredElement("new-rel-predecessor").value,
+        successor: getRequiredElement("new-rel-successor").value,
+        type: getRequiredElement("new-rel-type").value,
+        lag: Number(getRequiredElement("new-rel-lag").value),
+        strength: "Soft"
+      };
+      if (relationship.predecessor === relationship.successor) {
+        getRequiredElement("plan-message").textContent = "An activity cannot depend on itself.";
+        return;
+      }
+      if (!Number.isInteger(relationship.lag) || relationship.lag < 0) {
+        getRequiredElement("plan-message").textContent = "Relationship lag must be a non-negative whole number of working days.";
+        return;
+      }
+      if (currentPlan.relationships.some((item) => item.predecessor === relationship.predecessor && item.successor === relationship.successor)) {
+        getRequiredElement("plan-message").textContent = "That predecessor-successor relationship already exists.";
+        return;
+      }
+      applyPlanEdit("Relationship addition", () => { currentPlan.relationships.push(relationship); });
+    });
+
+    getRequiredElement("reset-plan").addEventListener("click", () => {
+      currentPlan = clonePlan(baselinePlan);
+      renderPlanning();
+      getRequiredElement("plan-message").textContent = "Plan reset to the selected activity-set baseline. Change fees are $0.";
+    });
+
+    getRequiredElement("start-plan").addEventListener("click", () => {
+      getRequiredElement("plan-message").textContent = `Preview started. ${formatMoney(currentEstimate.changeFees)} in net change fees are included in this estimate.`;
     });
 
     renderActivitySet(activitySetSelect.value);
