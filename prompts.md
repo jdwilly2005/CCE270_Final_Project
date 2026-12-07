@@ -168,3 +168,18 @@
 **Validation:** `git diff --check` passed. The application validation cases in `spec.md` could not run because this checkout has no `index.html`.
 
 **Did it work:** Yes. The working branch includes the latest `origin/main` changes.
+
+## 2026-12-06 — Suggest staged app implementation
+
+**Who:** Andrew Rice
+
+**What they asked:** Read `spec.md`, write no code, and suggest 4 to 6 testable implementation stages beginning with a page-layout mockup without real calculations.
+
+**What changed:**
+- Prepared a six-stage implementation plan with a concrete check at the end of each stage.
+- Called out the spec's requirement to define the first concept and its three activity sets before writing code; this should be completed as pre-work before the mockup stage.
+- No application code or implementation files were changed.
+
+**Validation:** `git diff --check` passed for this log-only change. Application cases were not run because no app implementation exists.
+
+**Did it work:** Yes. The staged plan is presented for review.
