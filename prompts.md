@@ -394,3 +394,17 @@
 **Validation:** Reused the passing scenario-library, CPM, cost/scoring, weather-rate, repeatability, and player-interface checks documented above; `git diff --check` passed.
 
 **Did it work:** Yes. The validated changes were committed and pushed to `origin/main`.
+
+## 2026-12-07 — Review JD's area of the spec and list open work
+
+**Who:** JD Wilson
+
+**What they asked:** Read the project files, especially spec.md, note special instructions, list the features and mechanics JD must build and verify, and plan separate sessions for them.
+
+**What changed:**
+- Pulled `origin/main` (fast-forward to `11eeb7e`). No application code or spec changes; added this log entry only.
+- Compared `index.html` with JD's area (CPM, relationships, lags, crashing, cost rules, subcontractor conflicts, clock). Found: subcontractor conflicts are not implemented; only duration can be edited during a run; an in-progress activity can be crashed below its minimum duration; total float can be wrong when an activity's only successors are SS (the spec's backward-pass rule does not cap LF at the project finish); a manual Pause button exists although the spec allows no other pauses.
+
+**Validation:** Spec cases 1 (CPM) and 2 (cost and score: $22,600, 30 points) matched using the functions from `index.html`. Case 3 and the property checks were not rerun.
+
+**Did it work:** Yes. The work list is ready for JD to choose from.
