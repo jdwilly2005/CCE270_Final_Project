@@ -474,3 +474,15 @@ ok, it's been uploaded to learning suite
 **Summary:** Noted that the submission file was uploaded and checked which prompt logs are pushed.
 
 **Files changed:** prompt-logs/jd-wilson.md
+
+## 2026-12-07 12:38
+
+**Prompt (verbatim):**
+
+~~~~text
+walk me through all of those. Keep the language extremely simple, I just need to understand the basic mechanics of how the game and those portions of the code function
+~~~~
+
+**Summary:** Explained CPM, costs, subcontractor conflicts and the run clock in plain language for the presentation.
+
+**Files changed:** prompt-logs/jd-wilson.md
