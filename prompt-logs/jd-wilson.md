@@ -462,3 +462,15 @@ Yes, make it
 **Summary:** Made the submission Word file with the repository and GitHub Pages addresses, saved outside the repo. Both addresses loaded. Cases 1 and 2 still matched.
 
 **Files changed:** prompt-logs/jd-wilson.md (the Word file is not in the repo)
+
+## 2026-12-07 12:34
+
+**Prompt (verbatim):**
+
+~~~~text
+ok, it's been uploaded to learning suite
+~~~~
+
+**Summary:** Noted that the submission file was uploaded and checked which prompt logs are pushed.
+
+**Files changed:** prompt-logs/jd-wilson.md
