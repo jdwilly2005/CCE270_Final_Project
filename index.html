@@ -715,6 +715,9 @@
     .pause-dialog { background: white; border-radius: 16px; box-shadow: var(--shadow); max-width: none; padding: 18px; pointer-events: auto; width: 100%; }
     .event-log-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
     .event-log-list li { border-left: 2px solid #8da99a; color: var(--muted); font-size: 11px; padding-left: 9px; }
+    .conflict-notice { background: white; border: 1px solid var(--line); border-left: 4px solid var(--gold); border-radius: 10px; font-size: 12px; margin-top: 10px; padding: 10px 14px; }
+    .conflict-notice[hidden] { display: none; }
+    .conflict-notice p { margin: 4px 0; }
     .running-edit-note { color: var(--muted); font-size: 10px; }
     .running-edit-refused { display: block; margin-top: 4px; font-size: 11px; font-weight: 700; }
     .running-table { min-width: 900px; table-layout: fixed; }
@@ -1065,6 +1068,7 @@
         <div><strong class="small" id="run-state-heading">Ready to run</strong><div class="micro" id="run-state-detail">Start the attempt from Planning; each working day takes 4 seconds.</div></div>
         <span class="tag" id="run-day-counter" style="margin-left: auto">Day 0</span>
       </div>
+      <div class="conflict-notice" id="run-conflict-notice" role="alert" hidden></div>
 
       <div class="stat-grid" style="margin-top: 14px">
         <article class="card stat-card"><div class="stat-label">Current work week</div><div class="stat-value" id="running-workweek-display">5-day week</div><div class="stat-note" id="running-workweek-note">0 weekend days worked so far</div></article>
@@ -2490,22 +2494,82 @@
       })), plan.relationships, runState ? runState.actuals : {});
     }
 
+    // Working days added on top of the days a successor started too early (spec: proposed).
+    const conflictPenaltyDays = 2;
+
+    // Checks an activity starting on startDay against the original type and lag of every hard
+    // relationship the player has since weakened, using each predecessor's current dates in
+    // schedule. Returns null, or one penalty set by the most restrictive broken rule.
+    function findSubcontractorConflict(originalRelationships, currentRelationships, successor, startDay, schedule) {
+      const links = originalRelationships
+        .filter((original) => original.successor === successor.id && original.strength === "Hard")
+        .map((original) => {
+          const current = currentRelationships.find((item) => relationshipKey(item) === relationshipKey(original));
+          let change = "";
+          if (!current) change = "removed";
+          else if (current.type !== original.type) change = `type changed from ${original.type} to ${current.type}`;
+          else if (current.lag < original.lag) change = `lag cut from ${original.lag} to ${current.lag} working days`;
+          const predecessor = schedule.get(original.predecessor);
+          const earliestStart = original.type === "SS"
+            ? predecessor.ES + original.lag
+            : predecessor.EF + original.lag - (original.type === "FF" ? successor.duration : 0);
+          const { type, lag } = original;
+          return { predecessor: original.predecessor, type, lag, change, earliestStart, daysEarly: earliestStart - startDay };
+        })
+        .filter((link) => link.change && link.daysEarly > 0);
+      if (!links.length) return null;
+      const daysEarly = Math.max(...links.map((link) => link.daysEarly));
+      return { activityId: successor.id, startDay, daysEarly, penaltyDays: daysEarly + conflictPenaltyDays, links };
+    }
+
+    function isOriginalHardAncestor(ancestorId, activityId) {
+      return baselinePlan.relationships.some((item) => item.strength === "Hard" && item.successor === activityId &&
+        (item.predecessor === ancestorId || isOriginalHardAncestor(ancestorId, item.predecessor)));
+    }
+
+    // Adds the locked delay to an activity that has just started and tells the player why.
+    function applySubcontractorConflict(conflict) {
+      const activity = findActivity(currentPlan, conflict.activityId);
+      activity.duration += conflict.penaltyDays;
+      activity.conflictDelay = conflict.penaltyDays;
+      const reasons = conflict.links.map((link) =>
+        `${link.predecessor} → ${conflict.activityId} (${link.change}) originally ${link.type} with ${link.lag} working days lag, ` +
+        `which allowed a start no earlier than working day ${link.earliestStart + 1}`
+      ).join("; ");
+      const message = `Subcontractor conflict: ${conflict.activityId} started on working day ${conflict.startDay + 1} ` +
+        `(${formatDate(getRunDate(conflict.startDay + 1).toISOString().slice(0, 10))}), ` +
+        `${conflict.daysEarly} working days too early. Hard rule broken: ${reasons}. ` +
+        `Delay added: ${conflict.daysEarly} + ${conflictPenaltyDays} = ${conflict.penaltyDays} working days; ` +
+        `${conflict.activityId} now takes ${activity.duration} working days and cannot be crashed.`;
+      runState.conflicts.push({ ...conflict, message });
+      runState.eventLog.push(message);
+    }
+
     function synchronizeRunActuals() {
       let calculation = runCalculation();
       calculation.activities.forEach((result) => {
-        const activity = currentPlan.activities.find((item) => item.id === result.id);
         const actual = runState.actuals[result.id];
-        if (!actual && result.ES <= runState.clockDay) {
-          const start = Math.max(runState.clockDay, result.ES);
-          const finish = start + activity.duration;
-          runState.actuals[result.id] = runState.clockDay >= finish
-            ? { ES: start, EF: finish, finished: true }
-            : { ES: start };
-        } else if (actual && !actual.finished && runState.clockDay >= result.EF) {
+        if (actual && !actual.finished && runState.clockDay >= result.EF) {
           runState.actuals[result.id] = { ES: actual.ES, EF: result.EF, finished: true };
         }
       });
-      calculation = runCalculation();
+      // Start one activity at a time: a conflict delay can move work that was due to start today.
+      for (;;) {
+        const ready = calculation.activities.filter((item) => !runState.actuals[item.id] && item.ES <= runState.clockDay);
+        if (!ready.length) break;
+        // Predecessors go first, so their own conflict delays count against their successors.
+        const unblocked = ready.filter((item) => !ready.some((other) => isOriginalHardAncestor(other.id, item.id)));
+        const next = unblocked.find((item) => !currentPlan.relationships.some((link) =>
+          link.successor === item.id && ready.some((other) => other.id === link.predecessor)
+        )) || unblocked[0];
+        runState.actuals[next.id] = { ES: runState.clockDay };
+        const conflict = findSubcontractorConflict(
+          baselinePlan.relationships, currentPlan.relationships, findActivity(currentPlan, next.id),
+          runState.clockDay, new Map(calculation.activities.map((item) => [item.id, item]))
+        );
+        if (conflict) applySubcontractorConflict(conflict);
+        calculation = runCalculation();
+      }
       currentSchedule = new Map(calculation.activities.map((activity) => [activity.id, activity]));
       return calculation;
     }
@@ -2555,11 +2619,13 @@
     }
 
     // Limits for a run-table duration input: remaining days for in-progress work, total days otherwise.
+    // A conflict delay is locked: the activity can still be lengthened but never shortened.
     function getRunDurationLimits(activity, status, elapsed) {
       const longest = Math.max(activity.duration, activity.normalDuration + 5);
-      if (status !== "in-progress") return { minimum: activity.minimumDuration, maximum: longest };
+      const shortest = activity.conflictDelay ? activity.duration : activity.minimumDuration;
+      if (status !== "in-progress") return { minimum: shortest, maximum: longest };
       return {
-        minimum: Math.max(1, activity.minimumDuration - elapsed),
+        minimum: Math.max(1, shortest - elapsed),
         maximum: Math.max(1, longest - elapsed)
       };
     }
@@ -2636,8 +2702,13 @@
         const limits = status === "complete" ? null : getRunDurationLimits(activity, status, elapsed);
         const durationValue = queuedDuration ? queuedDuration.value : status === "in-progress" ? remaining : activity.duration;
         const durationRefusal = getRefusal(`duration:${activity.id}`);
-        updateContent(durationCell, [status, limits, durationValue, queuedDuration, durationRefusal, closed], () => {
-          if (status === "complete") return [makeElement("span", "", "Locked")];
+        const conflictNote = activity.conflictDelay
+          ? `Includes ${activity.conflictDelay} working days of conflict delay`
+          : "";
+        updateContent(durationCell, [status, limits, durationValue, queuedDuration, durationRefusal, conflictNote, closed], () => {
+          if (status === "complete") {
+            return [makeElement("span", "", "Locked"), ...(conflictNote ? [makeElement("span", "running-edit-note", conflictNote)] : [])];
+          }
           const input = createEditInput({
             value: durationValue,
             min: limits.minimum,
@@ -2647,6 +2718,7 @@
           });
           input.disabled = closed;
           const content = [input];
+          if (conflictNote) content.push(makeElement("span", "running-edit-note", `${conflictNote}. Cannot be crashed.`));
           if (queuedDuration) content.push(makeQueuedNote(queuedDuration));
           if (durationRefusal) content.push(makeRefusal(durationRefusal));
           return content;
@@ -2771,6 +2843,7 @@
         document.querySelectorAll("#run-edit-panel input, #run-edit-panel select, #run-edit-panel button")
           .forEach((control) => { control.disabled = true; });
         renderEventLog("running-event-log", []);
+        renderConflictNotice([]);
         return;
       }
 
@@ -2825,6 +2898,16 @@
       getRequiredElement("running-finish-sidebar").textContent = formatDate(estimate.actualFinishDate);
       renderRunningActivities();
       renderEventLog("running-event-log", runState.eventLog);
+      renderConflictNotice(runState.conflicts);
+    }
+
+    // A conflict does not pause the clock, so it stays on screen for the rest of the attempt.
+    function renderConflictNotice(conflicts) {
+      const notice = getRequiredElement("run-conflict-notice");
+      notice.hidden = !conflicts.length;
+      updateContent(notice, conflicts.map((conflict) => conflict.message), () =>
+        conflicts.map((conflict) => makeElement("p", "", conflict.message))
+      );
     }
 
     function setPlanningLocked(locked) {
@@ -2889,10 +2972,15 @@
       if (edit.kind === "duration") {
         const status = getRunActivityStatus(edit.activityId);
         if (status === "complete") return `${edit.activityId} is finished and locked.`;
-        const { minimum, maximum } = getRunDurationLimits(findActivity(plan, edit.activityId), status, getElapsedDays(edit.activityId));
-        return Number.isInteger(edit.value) && edit.value >= minimum && edit.value <= maximum
-          ? ""
-          : `Enter a whole number from ${minimum} to ${maximum} working days.`;
+        const activity = findActivity(plan, edit.activityId);
+        const { minimum, maximum } = getRunDurationLimits(activity, status, getElapsedDays(edit.activityId));
+        if (Number.isInteger(edit.value) && edit.value >= minimum && edit.value <= maximum) return "";
+        const lock = activity.conflictDelay
+          ? `${activity.id} has a locked subcontractor conflict delay and cannot be crashed. `
+          : "";
+        return minimum === maximum
+          ? `${lock}It stays at ${minimum} working days.`
+          : `${lock}Enter a whole number from ${minimum} to ${maximum} working days.`;
       }
       if (edit.kind === "start") {
         const status = getRunActivityStatus(edit.activityId);
@@ -2944,6 +3032,13 @@
       return false;
     }
 
+    // A new relationship is soft. Putting back an original hard link keeps it hard, because
+    // the conflict rule still measures that pair against its original type and lag.
+    function getAddedStrength(relationship) {
+      const original = findRelationship(baselinePlan, relationship);
+      return original ? original.strength : "Soft";
+    }
+
     // Changes the plan and returns the crash cost or lengthening refund the change carries.
     function applyRunEditToPlan(plan, edit) {
       const cost = { crashCost: 0, lengtheningRefund: 0 };
@@ -2960,7 +3055,7 @@
         activity.duration = elapsed + edit.value;
       } else if (edit.kind === "add") {
         const { predecessor, successor, type, lag } = edit;
-        plan.relationships.push({ predecessor, successor, type, lag, strength: "Soft" });
+        plan.relationships.push({ predecessor, successor, type, lag, strength: getAddedStrength(edit) });
       } else if (edit.kind === "remove") {
         plan.relationships = plan.relationships.filter((item) => relationshipKey(item) !== relationshipKey(edit));
       } else {
@@ -3248,7 +3343,6 @@
       };
       runState.result = result;
       gameState.attempts[gameState.projectIndex].push(result);
-      setPlanningLocked(false);
       renderPlanning();
       renderRunUI();
       renderAttemptResults(result);
@@ -3415,6 +3509,7 @@
         pendingEvents: [],
         weatherDatesHandled: [],
         eventLog: [],
+        conflicts: [],
         scenarioStream: gameState.scenarioStreams[gameState.projectIndex],
         planAtStart,
         accounting: {
@@ -3731,7 +3826,9 @@
       getRequiredElement("result-total-cost").nextElementSibling.textContent = `Contract budget · ${formatMoney(project.budgetAmount)}`;
       getRequiredElement("result-status").textContent = "Planning estimate only. No clock or event costs are included.";
       renderEstimate(project, calculation, activities, relationships, currentSchedule);
-      setPlanningLocked(Boolean(runState && ["running", "manual-paused", "weekly-paused", "event-paused"].includes(runState.status)));
+      // Stays locked after a finished attempt too: Try Again or Next Project restores a clean plan,
+      // so delays and conflict locks from this attempt cannot carry into the next one.
+      setPlanningLocked(Boolean(runState));
     }
 
     function applyPlanEdit(description, edit) {
@@ -3811,9 +3908,9 @@
         predecessor: getRequiredElement("new-rel-predecessor").value,
         successor: getRequiredElement("new-rel-successor").value,
         type: getRequiredElement("new-rel-type").value,
-        lag: Number(getRequiredElement("new-rel-lag").value),
-        strength: "Soft"
+        lag: Number(getRequiredElement("new-rel-lag").value)
       };
+      relationship.strength = getAddedStrength(relationship);
       if (relationship.predecessor === relationship.successor) {
         getRequiredElement("plan-message").textContent = "An activity cannot depend on itself.";
         return;
@@ -3935,6 +4032,7 @@
       window.fieldworkTest = {
         calculateCPM,
         calculateCostAndScore,
+        findSubcontractorConflict,
         drawProjectSets,
         drawProjectCombos,
         validateScenarioLibrary,
@@ -3963,6 +4061,7 @@
           generatedDates: [...runState.scenarioStream.generatedDates],
           weatherDatesHandled: [...runState.weatherDatesHandled],
           eventLog: [...runState.eventLog],
+          conflicts: JSON.parse(JSON.stringify(runState.conflicts)),
           completed: Object.values(runState.actuals).filter((actual) => actual.finished).length,
           workWeekChanges: runState.workWeekChanges.map((change) => ({ ...change })),
           accounting: { ...runState.accounting },

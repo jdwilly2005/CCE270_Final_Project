@@ -36,6 +36,7 @@
         <button id="qa-validate" class="secondary" type="button">Validate scenario library</button>
         <button id="qa-weather-check" class="secondary" type="button">Run weather-model checks</button>
         <button id="qa-edit-check" class="secondary" type="button">Run run-time edit checks</button>
+        <button id="qa-conflict-check" class="secondary" type="button">Run subcontractor conflict checks</button>
         <button id="qa-state" class="secondary" type="button">Read game state</button>
         <a href="index.html">Open player game</a>
       </div>
@@ -200,8 +201,8 @@
         }
       });
 
-      // Drives a fresh attempt one clock tick at a time and checks every run-time edit type.
-      function runEditChecks() {
+      // Replaces the game's timers so a check can move the clock one working day at a time.
+      function makeRunDriver() {
         const game = gameFrame.contentWindow;
         const page = game.document;
         const api = getGameApi();
@@ -235,6 +236,12 @@
             callback();
           }
         };
+        return { game, page, api, timers, checks, check, byId, state, row, change, field, step };
+      }
+
+      // Drives a fresh attempt one clock tick at a time and checks every run-time edit type.
+      function runEditChecks() {
+        const { game, page, api, checks, check, byId, state, row, change, field, step } = makeRunDriver();
         const appliedWithFee = (name, queue, applied) => {
           const fees = state().accounting.changeFees;
           queue();
@@ -378,6 +385,200 @@
             }
           }, { once: true });
           gameFrame.contentWindow.location.reload();
+        } catch (error) {
+          status.textContent = error.message;
+        }
+      });
+
+      // Needs seed 305: the first residential project is SFH-01 and no weather delays its first attempt.
+      function runConflictChecks() {
+        const { page, api, timers, checks, check, byId, state, row, change, field, step } = makeRunDriver();
+        const newGame = () => { timers.clear(); byId("start-game").click(); };
+        const planLink = (predecessor, successor, selector) => page.querySelector(
+          `#planning-activities-body ${selector}[data-predecessor="${predecessor}"][data-successor="${successor}"]`
+        );
+        const planRemove = (predecessor, successor) => planLink(predecessor, successor, "[data-remove-relationship]").click();
+        const planAdd = (predecessor, successor, type, lag) => {
+          byId("new-rel-predecessor").value = predecessor;
+          byId("new-rel-successor").value = successor;
+          byId("new-rel-type").value = type;
+          byId("new-rel-lag").value = String(lag);
+          byId("add-relationship").click();
+        };
+        const planDuration = (id) => page.querySelector(
+          `#planning-activities-body [data-plan-field="duration"][data-activity-id="${id}"]`
+        );
+        const activity = (id) => state().plan.activities.find((item) => item.id === id);
+        const runRemove = (predecessor, successor) =>
+          row(successor).querySelector(`[data-run-remove][data-predecessor="${predecessor}"]`).click();
+        const finish = () => { for (let guard = 0; guard < 300 && state().status !== "complete"; guard += 1) step(); };
+        const stepUntilStarted = (id) => { for (let guard = 0; guard < 60 && !state().actuals[id]; guard += 1) step(); };
+        const weatherDays = () => state().eventLog.filter((entry) => entry.includes("delayed by 1 working day")).length;
+        const only = (id, daysEarly) => {
+          const { conflicts } = state();
+          return conflicts.length === 1 && conflicts[0].activityId === id &&
+            conflicts[0].daysEarly === daysEarly && conflicts[0].penaltyDays === daysEarly + 2;
+        };
+
+        // Spec validation case 4: C01 takes 3 working days, so C02 starts 3 early; 3 + 2 = 5.
+        newGame();
+        planRemove("C01", "C02");
+        byId("start-plan").click();
+        check("Case 4: C02 starts 3 working days early and gets a 5-day delay", only("C02", 3));
+        check("Case 4: C02 grows from 4 to 9 working days", activity("C02").duration === 9 && activity("C02").conflictDelay === 5);
+        check("Case 4: no extra pause", state().status === "running" && byId("weekly-pause-modal").hidden && byId("event-pause-modal").hidden);
+        const notice = byId("run-conflict-notice");
+        check("Case 4: the player is told what happened and why, with units",
+          !notice.hidden && ["C01 → C02 (removed)", "originally FS with 0 working days lag", "3 working days too early",
+            "3 + 2 = 5 working days", "cannot be crashed"].every((text) => notice.textContent.includes(text)));
+        check("Case 4: recorded in the event log", state().eventLog.some((entry) => entry.startsWith("Subcontractor conflict: C02")));
+        check("Case 4: only the $250 Planning change fee, no refund for the added days",
+          state().accounting.changeFees === 250 && state().accounting.lengtheningRefund === 0 && state().accounting.crashCost === 0);
+        const before = JSON.stringify([state().plan, state().accounting, state().pendingEdits]);
+        change(field("C02", "duration"), 8);
+        check("Crash lock: shortening C02 is refused and nothing changes",
+          row("C02").textContent.includes("cannot be crashed") && Number(field("C02", "duration").min) === 9 &&
+          JSON.stringify([state().plan, state().accounting, state().pendingEdits]) === before);
+        step();
+        step();
+        const locked = Number(field("C02", "duration").value);
+        change(field("C02", "duration"), locked - 1);
+        check("Crash lock: still locked on later workdays",
+          Number(field("C02", "duration").min) === locked && !state().pendingEdits.length);
+        finish();
+        const { result } = state();
+        // Seed 305 has no weather delays: day 37, $60,000 + $250 + 37 x $1,000 = $97,250; 50 + 64 = 114.
+        check("Case 4: no weather delays on seed 305", weatherDays() === 0);
+        check("Case 4: finish is working day 37", Math.max(...Object.values(state().actuals).map((actual) => actual.EF)) === 37);
+        check("Case 4: total cost and score match the hand calculation", result.totalCost === 97250 &&
+          result.schedulePoints === 50 && result.budgetPoints === 64 && result.attemptScore === 114);
+        check("One penalty per activity start", state().conflicts.length === 1);
+        check("Results show the conflict in the event log", byId("results-event-log").textContent.includes("Subcontractor conflict"));
+        check("Planning stays locked until Try Again", byId("start-plan").disabled && planDuration("C02").disabled);
+
+        byId("retry-attempt").click();
+        check("Attempt 2: duration, crash limit and notice are fresh",
+          planDuration("C02").value === "4" && planDuration("C02").min === "3" && !planDuration("C02").disabled &&
+          byId("run-conflict-notice").hidden);
+        byId("start-plan").click();
+        check("Attempt 2: the same plan earns one new 5-day penalty, not a stacked one",
+          state().attemptNumber === 2 && only("C02", 3) && activity("C02").duration === 9);
+
+        newGame();
+        planRemove("C01", "C02");
+        planAdd("C01", "C02", "FS", 0);
+        check("Restored on Planning: the link is hard again", planLink("C01", "C02", "select").parentElement.textContent.includes("hard"));
+        byId("start-plan").click();
+        check("Restored on Planning: no penalty", !state().conflicts.length && activity("C02").duration === 4);
+
+        newGame();
+        planRemove("C01", "C02");
+        // Lag 8 keeps C02 behind C01's finish even if weather extends the 3-day C01.
+        planAdd("C01", "C02", "SS", 8);
+        byId("start-plan").click();
+        stepUntilStarted("C02");
+        check("Type changed but C02 did not start early: no penalty", state().actuals.C02 && !state().conflicts.length);
+
+        newGame();
+        planRemove("C01", "C02");
+        change(planDuration("C01"), 2);
+        byId("start-plan").click();
+        check("Measured against the crashed predecessor: 2 days early, 4-day delay", only("C02", 2));
+        // C02 now takes 8 of the 9 days its duration may reach, so one day can still be added.
+        change(field("C02", "duration"), 9);
+        check("Crash lock: C02 can still be lengthened", state().pendingEdits.length === 1);
+
+        newGame();
+        planRemove("C01", "X02");
+        byId("start-plan").click();
+        check("Soft relationship: no penalty", state().actuals.X02 && !state().conflicts.length && byId("run-conflict-notice").hidden);
+
+        newGame();
+        planRemove("C01", "C02");
+        planRemove("C02", "C03");
+        byId("start-plan").click();
+        const chained = state().conflicts;
+        // C02 first: 3 early, so it now finishes on day 9. C03 is then 9 early against it.
+        check("Chain started the same day: predecessor delay counts against its successor",
+          chained.length === 2 && chained[0].activityId === "C02" && chained[0].penaltyDays === 5 &&
+          chained[1].activityId === "C03" && chained[1].daysEarly === 9 && chained[1].penaltyDays === 11);
+
+        newGame();
+        byId("start-plan").click();
+        change(field("C01", "duration"), 2);
+        stepUntilStarted("C02");
+        check("Crashing a predecessor: successor starts sooner with no penalty",
+          state().actuals.C02.ES === 2 + weatherDays() && !state().conflicts.length);
+
+        newGame();
+        byId("start-plan").click();
+        step();
+        change(field("C04", "type", "C03"), "SS");
+        step();
+        change(field("C04", "type", "C03"), "FS");
+        step();
+        runRemove("C03", "C04");
+        byId("run-queued-edits").querySelector("[data-cancel-edit]").click();
+        stepUntilStarted("C04");
+        check("Restored during the run before the successor starts: no penalty", !state().conflicts.length);
+
+        newGame();
+        byId("start-plan").click();
+        step();
+        const today = state().clockDay;
+        const forecast = api.calculateCPM(state().plan.activities, state().plan.relationships, state().actuals)
+          .activities.find((item) => item.id === "C03").EF;
+        runRemove("C03", "C04");
+        step();
+        check("Removed during the run: measured against the predecessor's current finish",
+          only("C04", forecast - today) && state().actuals.C04.ES === today && activity("C04").duration === 5 + forecast - today + 2);
+        check("Removed during the run: no extra pause and a $250 fee", state().accounting.changeFees === 250);
+
+        // Library links are all FS lag 0, so SS, FF and several predecessors are checked directly.
+        const original = (predecessor, type, lag, strength = "Hard") => ({ predecessor, successor: "D", type, lag, strength });
+        const originals = [original("A", "FS", 0), original("B", "SS", 2), original("C", "FF", 1)];
+        const schedule = new Map([["A", { ES: 0, EF: 5 }], ["B", { ES: 2, EF: 6 }], ["C", { ES: 0, EF: 8 }]]);
+        const find = (current, startDay = 1, rules = originals) =>
+          api.findSubcontractorConflict(rules, current, { id: "D", duration: 4 }, startDay, schedule);
+        const all = find([]);
+        // Allowed starts: A = 5, B = 2 + 2 = 4, C = 8 + 1 - 4 = 5. Starting on 1 is 4 days early.
+        check("Several hard predecessors: one penalty from the most restrictive (4 + 2 = 6)",
+          all.daysEarly === 4 && all.penaltyDays === 6 && all.links.length === 3);
+        const lagCut = find([originals[0], original("B", "SS", 1), originals[2]]);
+        check("SS original, lag cut: 3 early, 5-day delay", lagCut.daysEarly === 3 && lagCut.penaltyDays === 5 && lagCut.links.length === 1);
+        check("SS original, lag raised: no penalty", find([originals[0], original("B", "SS", 3), originals[2]]) === null);
+        const finishToFinish = find([originals[0], originals[1], original("C", "SS", 0)]);
+        check("FF original, type changed: 8 + 1 - 4 = 5, so 4 early", finishToFinish.daysEarly === 4 && finishToFinish.links.length === 1);
+        check("Started when the original rules allow: no penalty", find([], 5) === null);
+        check("Soft originals never penalize", find([], 1, originals.map((item) => ({ ...item, strength: "Soft" }))) === null);
+
+        const hand = api.calculateCostAndScore({
+          budget: 100000, baseCost: 60000, changeFees: 250, generalConditionsRate: 1000,
+          liquidatedDamagesRate: 1000, startDate: "2027-03-01", contractWeekdays: 40,
+          baselineFinishWorkingDay: 35, actualFinishWorkingDay: 37, workWeekDays: 5
+        });
+        check("Case 4 cost and score formulas", hand.totalCost === 97250 && hand.attemptScore === 114);
+
+        return { passed: checks.every((item) => item.passed), checks };
+      }
+
+      document.getElementById("qa-conflict-check").addEventListener("click", () => {
+        try {
+          getGameApi();
+          const seed = 305;
+          status.textContent = `Loading seed ${seed} (SFH-01), then checking subcontractor conflicts…`;
+          gameFrame.addEventListener("load", () => {
+            try {
+              const report = runConflictChecks();
+              writeOutput({ seed, ...report });
+              status.textContent = report.passed
+                ? "Subcontractor conflict checks passed."
+                : "A subcontractor conflict check failed.";
+            } catch (error) {
+              status.textContent = error.message;
+            }
+          }, { once: true });
+          gameFrame.src = `index.html?speed=fast&seed=${seed}`;
         } catch (error) {
           status.textContent = error.message;
         }

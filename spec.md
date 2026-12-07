@@ -427,6 +427,11 @@ Run these cases with working-time values measured from day 0, as defined in the 
    - **Expected outputs:** Replaying the game seed in the same sector produces the same ordered 3 concept-and-activity-set combinations and locations. Both attempts reuse the selected location and produce the same weather outcome for each shared calendar date. Each daily outcome is a seeded Bernoulli draw using that location and month's qualifying-observation ratio. The weather proxy may produce no qualifying days or multiple days over a project; no target percentage is imposed. A generated day delays one in-progress critical outdoor activity by exactly one working day and adds no event cost; with no eligible activity, it has no schedule effect.
    - **Source:** The monthly ratios and limits are documented in the Random events section and come from the specified NOAA GHCN-Daily observations. The delay effect and daily thresholds are disclosed game-model assumptions, not empirically measured construction stoppages.
 
+4. **Subcontractor conflict penalty and crash lock**
+   - **Inputs:** Residential set SFH-01 (fixture values above), no weather delays (game seed 305 gives this set first with none on attempt 1). On the Planning screen, remove the hard C01 to C02 relationship (FS, lag 0) and click Start. Then try to shorten C02.
+   - **Expected outputs:** C02 starts on working day 1 (ES = 0). C01 takes 3 working days, so the original rule allowed ES = 3: C02 is 3 working days early and gets 3 + 2 = 5 working days of delay, making its duration 4 + 5 = 9. Shortening C02 is refused. The project finishes on working day 9 (C02) + 4 + 5 + 5 + 6 + 5 + 3 (C03 to C08) = 37. Total cost = $60,000 base + $250 change fee + (37 × $1,000) general conditions = $97,250, with no crash cost, refund, or liquidated damages. Schedule points = 50; budget variance = 2.75%, so budget points = 64; attempt score = 114.
+   - **Source:** The Subcontractor conflicts, Cost rules, and Scoring sections in this spec; the arithmetic is independently checked by hand.
+
 ### Property checks and edge cases
 
 - For every activity, EF = ES + duration and total float = LS − ES. Forward-pass dates respect all predecessor constraints and the player-set planned start; backward-pass dates use the most restrictive successor constraint.

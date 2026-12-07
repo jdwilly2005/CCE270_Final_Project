@@ -465,3 +465,20 @@
 **Validation:** All 22 checks in `qa.html` passed. Case 1 (finish working day 9; E float 7 working days), case 2 ($22,600; 30 schedule points; 0 budget points), case 3 (seed 270, all three projects, both attempts and a replay) matched, and all 48 scenario sets passed.
 
 **Did it work:** Yes.
+
+## 2026-12-07 — Build subcontractor conflicts
+
+**Who:** JD Wilson
+
+**What they asked:** Build the "Subcontractor conflicts" section of `spec.md` (sent as a task from another Claude Code session), including Planning-screen and run-time weakening, restores, several hard predecessors, SS and FF originals, and a fresh attempt 2.
+
+**What changed:**
+- `index.html`: when an activity starts, every hard relationship that was changed or removed is checked against its original type and lag. Starting early adds (days early + 2) working days to the activity and locks it against crashing. The player sees a notice on the Running screen and an event-log entry; the clock does not pause.
+- `index.html`: Planning controls now stay locked after a finished attempt until Try Again or Next Project. Before, clicking Start there began attempt 2 with attempt 1's delays.
+- `qa.html`: added "Run subcontractor conflict checks" (34 checks, seed 305). `spec.md`: added validation case 4.
+
+**Choices where the spec is silent:** The delay is added to the successor's duration. The check happens once, when the activity starts; later changes to a predecessor do not add or remove a penalty. A predecessor that has not started is measured by its current forecast dates. Several broken rules give one penalty, from the most days early. A locked activity can still be lengthened (up to normal duration + 5 working days) but not shortened. Re-adding an original hard link keeps it hard.
+
+**Validation:** All 34 conflict checks and 22 run-time edit checks passed. Case 4 by hand and in the game: C02 3 working days early, 5 working days of delay, finish working day 37, $97,250, 114 points. Case 1 matched (finish working day 9; E float 7 working days), case 2 ($22,600; 30 attempt points), case 3 (seed 270, residential, all three projects, both attempts and a replay), all 48 scenario sets and the weather-model check passed. Library relationships are all FS with lag 0, so SS, FF and several hard predecessors were checked by calling the conflict function directly. The checks ran in a temporary single-file copy of `qa.html` and `index.html` because no local web server was available.
+
+**Did it work:** Yes.
