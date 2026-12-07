@@ -1975,14 +1975,13 @@
       order.slice().reverse().forEach((id) => {
         const activity = byId.get(id);
         const successors = outgoing.get(id);
-        const LF = successors.length
-          ? Math.min(...successors.map((relationship) => {
-            const successor = latest.get(relationship.successor);
-            if (relationship.type === "FS") return successor.LS - relationship.lag;
-            if (relationship.type === "SS") return successor.LS - relationship.lag + activity.duration;
-            return successor.LF - relationship.lag;
-          }))
-          : projectFinish;
+        // An SS successor constraint can fall past the project finish, so the finish caps every LF.
+        const LF = Math.min(projectFinish, ...successors.map((relationship) => {
+          const successor = latest.get(relationship.successor);
+          if (relationship.type === "FS") return successor.LS - relationship.lag;
+          if (relationship.type === "SS") return successor.LS - relationship.lag + activity.duration;
+          return successor.LF - relationship.lag;
+        }));
         latest.set(id, { LF, LS: LF - activity.duration });
       });
 
@@ -2479,6 +2478,16 @@
       }
     }
 
+    // Limits for a run-table duration input: remaining days for in-progress work, total days otherwise.
+    function getRunDurationLimits(activity, status, elapsed) {
+      const longest = Math.max(activity.duration, activity.normalDuration + 5);
+      if (status !== "in-progress") return { minimum: activity.minimumDuration, maximum: longest };
+      return {
+        minimum: Math.max(1, activity.minimumDuration - elapsed),
+        maximum: Math.max(1, longest - elapsed)
+      };
+    }
+
     function renderRunningActivities() {
       const body = getRequiredElement("running-activities-body");
       body.replaceChildren();
@@ -2509,11 +2518,11 @@
           changeCell.textContent = "Locked";
         } else {
           const queued = runState.pendingEdits.filter((edit) => edit.activityId === activity.id).slice(-1)[0];
-          const maxDuration = Math.max(activity.duration, activity.normalDuration + 5);
+          const limits = getRunDurationLimits(activity, status, elapsed);
           const input = createEditInput({
             value: queued ? queued.value : status === "in-progress" ? remaining : activity.duration,
-            min: status === "in-progress" ? 1 : activity.minimumDuration,
-            max: status === "in-progress" ? Math.max(1, maxDuration - elapsed) : maxDuration,
+            min: limits.minimum,
+            max: limits.maximum,
             label: `${activity.id} ${status === "in-progress" ? "remaining" : "total"} duration in working days`,
             dataset: { runDuration: activity.id, runStatus: status }
           });
@@ -2620,10 +2629,7 @@
       const value = Number(input.value);
       const actual = runState.actuals[activity.id];
       const elapsed = actual ? Math.max(0, runState.clockDay - actual.ES) : 0;
-      const minimum = status === "in-progress" ? 1 : activity.minimumDuration;
-      const maximum = status === "in-progress"
-        ? Math.max(activity.duration, activity.normalDuration + 5) - elapsed
-        : activity.normalDuration + 5;
+      const { minimum, maximum } = getRunDurationLimits(activity, status, elapsed);
       if (!Number.isInteger(value) || value < minimum || value > maximum) {
         getRequiredElement("run-state-detail").textContent = `Duration must be between ${minimum} and ${maximum} working days.`;
         renderRunUI();
@@ -2645,6 +2651,11 @@
         }
         const actual = runState.actuals[activity.id];
         const elapsed = actual ? Math.max(0, runState.clockDay - actual.ES) : 0;
+        const { minimum, maximum } = getRunDurationLimits(activity, status, elapsed);
+        if (edit.value < minimum || edit.value > maximum) {
+          runState.eventLog.push(`${activity.id} duration edit was skipped because ${edit.value} working days is now outside the ${minimum} to ${maximum} working day limit.`);
+          return;
+        }
         const nextDuration = status === "in-progress" ? elapsed + edit.value : edit.value;
         const difference = nextDuration - activity.duration;
         if (difference < 0) runState.accounting.crashCost += -difference * activity.crashCostPerDay;

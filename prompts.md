@@ -408,3 +408,18 @@
 **Validation:** Spec cases 1 (CPM) and 2 (cost and score: $22,600, 30 points) matched using the functions from `index.html`. Case 3 and the property checks were not rerun.
 
 **Did it work:** Yes. The work list is ready for JD to choose from.
+
+## 2026-12-07 — Fix total float and the run-time crash limit
+
+**Who:** JD Wilson
+
+**What they asked:** Fix two schedule-engine bugs: an activity whose successors are SS could show late finish (LF) past the project finish, giving wrong total float; and an in-progress activity could be crashed below its minimum duration.
+
+**What changed:**
+- `index.html`: `calculateCPM` now caps LF at the project finish.
+- `index.html`: added `getRunDurationLimits`, used by the run table's input limits, `queueRunEdit` and `applyPendingRunEdits`. Total duration cannot go below the minimum duration, and remaining duration stays at least 1 working day. An edit outside the limit when it is applied is skipped, logged and not charged.
+- `spec.md`: backward-pass step 3 now includes the project finish, and the property checks include the A (10 working days) to B (2 working days) SS lag 0 example.
+
+**Validation:** Case 1 matched (finish working day 9; A to D critical; E float 7 working days). Case 2 matched ($22,600 total cost, 30 schedule points, 0 budget points). Case 3: with seed 270, residential, attempts 1 and 2 of the first project matched and a replay of the seed matched; projects 2 and 3 were drawn the same but not played. The SS example gave A LF 10 and float 0. The scenario-library validator passed all 48 sets and the QA weather-rate check passed. Through `qa.html`, remaining durations below the limit were refused and the limit value was accepted for in-progress work. The apply-time check was tested by calling the function directly with JavaScriptCore.
+
+**Did it work:** Yes.
