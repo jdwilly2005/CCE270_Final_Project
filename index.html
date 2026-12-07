@@ -487,6 +487,9 @@
       top: 2px;
     }
 
+    .bar.complete { opacity: 0.45; }
+    .bar.active { box-shadow: 0 0 0 2px #345f85; }
+
     .bar-float {
       border-top: 2px solid #aab5ae;
       height: 0;
@@ -687,6 +690,26 @@
       padding: 11px 14px;
     }
 
+    .pause-overlay {
+      align-items: flex-start;
+      background: transparent;
+      display: flex;
+      inset: 76px 18px auto auto;
+      justify-content: center;
+      padding: 0;
+      pointer-events: none;
+      position: fixed;
+      z-index: 20;
+      width: min(390px, calc(100vw - 36px));
+    }
+
+    .pause-overlay[hidden] { display: none; }
+    .pause-dialog { background: white; border-radius: 16px; box-shadow: var(--shadow); max-width: none; padding: 18px; pointer-events: auto; width: 100%; }
+    .event-test-controls { border-top: 1px solid var(--line); margin-top: 13px; padding-top: 12px; }
+    .event-log-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
+    .event-log-list li { border-left: 2px solid #8da99a; color: var(--muted); font-size: 11px; padding-left: 9px; }
+    .running-edit-note { color: var(--muted); font-size: 10px; }
+
     .pulse-dot { background: #6b9b7d; border-radius: 50%; height: 8px; width: 8px; }
     .run-samples { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; margin-top: 16px; }
     .modal-preview { border: 1px solid var(--line); padding: 17px; }
@@ -752,6 +775,7 @@
       .results-grid, .project-score-grid { grid-template-columns: 1fr; }
       .stat-grid { gap: 8px; }
       .stat-card { padding: 12px; }
+      .pause-overlay { inset: 72px 12px auto auto; width: calc(100vw - 24px); }
       .stat-value { font-size: 14px; }
       .screen-nav { padding-left: 9px; padding-right: 9px; }
       .nav-tab { padding-left: 10px; padding-right: 10px; }
@@ -772,12 +796,12 @@
       </span>
     </a>
     <div class="top-actions">
-      <span class="mockup-pill"><span class="mockup-dot" aria-hidden="true"></span>CPM active · game logic preview</span>
+      <span class="mockup-pill"><span class="mockup-dot" aria-hidden="true"></span>Core prototype · event calibration pending</span>
       <button class="button button-quiet button-small" type="button" data-go="how-to">How to play <span aria-hidden="true">↗</span></button>
     </div>
   </header>
 
-  <nav class="screen-nav" aria-label="Mockup screens" role="tablist">
+  <nav class="screen-nav" aria-label="Game screens" role="tablist">
     <button class="nav-tab" type="button" role="tab" aria-selected="true" aria-controls="home" tabindex="0" data-screen="home">Home</button>
     <button class="nav-tab" type="button" role="tab" aria-selected="false" aria-controls="how-to" tabindex="-1" data-screen="how-to">How to Play</button>
     <button class="nav-tab" type="button" role="tab" aria-selected="false" aria-controls="planning" tabindex="-1" data-screen="planning">Planning</button>
@@ -886,8 +910,8 @@
         <article class="card lesson-card">
           <span class="lesson-number">05</span>
           <h3>Adapt as work progresses</h3>
-          <p>Weather, material delays, rework, and regional disruptions may affect the plan. Events pause the run so you can review the impact and decide what to do next.</p>
-          <p class="small muted" style="margin-top: 10px">Event rates are not shown here as fixed national odds.</p>
+          <p>Calibrated random events are disabled while their occurrence rates are unresolved. Fast-test mode supports explicit manual event injections to check the pause and impact flow.</p>
+          <p class="small muted" style="margin-top: 10px">Manual test events do not represent real-world probabilities.</p>
         </article>
         <article class="card lesson-card">
           <span class="lesson-number">06</span>
@@ -895,13 +919,13 @@
           <p>Your attempt combines schedule points and budget points. The better of two attempts counts for each project, and the three project scores make up the final score.</p>
         </article>
       </div>
-      <div class="callout">Planning calculates fixture schedules and cost/score estimates; the run clock and event outcomes remain previews.</div>
+      <div class="callout">Planning estimates the selected fixture. Runs use the workday clock, weekly pauses, scoring, and retry flow; random events remain disabled pending calibration.</div>
     </section>
 
     <section class="screen" id="planning" role="tabpanel" aria-labelledby="planning-title" hidden>
       <div class="page-heading">
         <div>
-          <p class="eyebrow">Project 1 · Activity set <span id="planning-set-id">SFH-01</span></p>
+          <p class="eyebrow" id="planning-eyebrow">Project 1 · Activity set SFH-01</p>
           <h1 id="planning-title">Plan your schedule</h1>
           <p class="muted" id="planning-project-description" style="margin: 0">Residential · New single-family home</p>
         </div>
@@ -916,7 +940,7 @@
           </div>
           <span class="tag tag-green">Planning</span>
           <button class="button button-secondary button-small" id="reset-plan" type="button">Reset</button>
-          <button class="button button-primary" id="start-plan" type="button" data-go="running">Start preview <span aria-hidden="true">→</span></button>
+          <button class="button button-primary" id="start-plan" type="button">Start attempt <span aria-hidden="true">→</span></button>
         </div>
       </div>
 
@@ -967,7 +991,7 @@
           </section>
         </div>
 
-        <aside class="side-stack" aria-label="Planning controls preview">
+        <aside class="side-stack" aria-label="Planning controls">
           <section class="card side-panel">
             <h3>Work week</h3>
             <p class="small muted">Choose the working calendar.</p>
@@ -1006,7 +1030,7 @@
               <div class="cost-line"><span>Budget points</span><strong id="plan-budget-points">— / 100</strong></div>
               <div class="cost-line cost-total"><span>Attempt estimate</span><strong id="plan-attempt-score">— / 200</strong></div>
             </div>
-            <div class="callout plan-message" id="plan-message" role="status" aria-live="polite" style="margin-top: 13px">No edits yet. Start preview will apply the displayed estimate.</div>
+            <div class="callout plan-message" id="plan-message" role="status" aria-live="polite" style="margin-top: 13px">No edits yet. Start attempt will apply the displayed estimate.</div>
           </section>
         </aside>
       </div>
@@ -1015,26 +1039,26 @@
     <section class="screen" id="running" role="tabpanel" aria-labelledby="running-title" hidden>
       <div class="page-heading">
         <div>
-          <p class="eyebrow">Project 1 · Activity set <span id="running-set-id">SFH-01</span> · Attempt 1</p>
+          <p class="eyebrow" id="running-eyebrow">Project 1 · Activity set <span id="running-set-id">SFH-01</span> · Attempt 1</p>
           <h1 id="running-title">Project in progress</h1>
           <p class="muted" id="running-project-description" style="margin: 0">New single-family home · Phoenix, Arizona</p>
         </div>
         <div class="heading-actions">
-          <span class="tag tag-green">Running screen preview</span>
+          <span class="tag tag-green" id="running-screen-tag">Run ready</span>
           <button class="button button-secondary button-small" type="button" data-go="planning">Back to planning</button>
         </div>
       </div>
 
       <div class="run-status">
-        <span class="pulse-dot" aria-hidden="true"></span>
-        <div><strong class="small">Clock paused for preview</strong><div class="micro">Day counter and today line are static in this mockup.</div></div>
-        <span class="tag" style="margin-left: auto">Day —</span>
+        <span class="pulse-dot" id="run-pulse" aria-hidden="true"></span>
+        <div><strong class="small" id="run-state-heading">Ready to run</strong><div class="micro" id="run-state-detail">Start the attempt from Planning to begin the workday clock.</div></div>
+        <span class="tag" id="run-day-counter" style="margin-left: auto">Day 0</span>
       </div>
 
       <div class="stat-grid" style="margin-top: 14px">
         <article class="card stat-card"><div class="stat-label">Current work week</div><div class="stat-value" id="running-workweek-display">5-day week</div><div class="stat-note">Weekend work and premium follow this setting</div></article>
         <article class="card stat-card"><div class="stat-label">Finish forecast</div><div class="stat-value" id="running-finish-forecast">Not calculated</div><div class="stat-note">Compared with contract date</div></article>
-        <article class="card stat-card"><div class="stat-label">Estimated total cost</div><div class="stat-value" id="running-cost-forecast">Not calculated</div><div class="stat-note">Planning estimate; events excluded</div></article>
+        <article class="card stat-card"><div class="stat-label">Estimated total cost</div><div class="stat-value" id="running-cost-forecast">Not calculated</div><div class="stat-note">Includes events applied so far</div></article>
         <article class="card stat-card"><div class="stat-label">Contract date</div><div class="stat-value">Fri, Apr 23, 2027</div><div class="stat-note">40th weekday</div></article>
       </div>
 
@@ -1042,7 +1066,7 @@
         <div class="schedule-main">
           <section class="card panel">
             <div class="panel-heading">
-              <div><h2>Live schedule</h2><p class="small muted" style="margin: 0">Current planned schedule · run state remains static</p></div>
+              <div><h2>Live schedule</h2><p class="small muted" id="running-schedule-caption" style="margin: 0">Current plan and today's progress</p></div>
               <div class="chart-legend"><span class="legend-item"><span class="legend-swatch critical"></span>Critical · CP</span><span class="legend-item"><span class="legend-swatch"></span>Other activity</span></div>
             </div>
             <div class="chart-scroll">
@@ -1051,15 +1075,11 @@
                 <div id="running-chart-rows" aria-live="polite"></div>
               </div>
             </div>
-            <p class="chart-caption">The current plan schedule is calculated; the today line and run clock remain static. Events are not active.</p>
+            <p class="chart-caption">Completed work is locked. Duration edits apply at the next workday tick.</p>
             <div class="table-wrap" style="margin-top: 14px">
               <table>
                 <thead><tr><th>ID</th><th>Activity</th><th>Status</th><th>Remaining</th><th>Change</th></tr></thead>
-                <tbody>
-                  <tr><td>C01</td><td>Mobilize and establish temporary facilities</td><td><span class="tag tag-green">Complete</span></td><td>—</td><td>Locked</td></tr>
-                  <tr><td>C02</td><td>Clear, grub, and rough-grade the building pad</td><td><span class="tag tag-gold">In progress</span></td><td>—</td><td>Preview</td></tr>
-                  <tr><td>C03</td><td>Excavate for utilities and install underground services</td><td><span class="tag">Not started</span></td><td>—</td><td>Preview</td></tr>
-                </tbody>
+                <tbody id="running-activities-body" aria-live="polite"></tbody>
               </table>
             </div>
           </section>
@@ -1068,41 +1088,63 @@
         <aside class="side-stack">
           <section class="card side-panel">
             <h3>Run controls</h3>
-            <p class="small muted">Controls are visual only in this step.</p>
-            <div class="button-row"><button class="button button-secondary button-small" type="button" disabled>Pause</button><button class="button button-secondary button-small" type="button" data-go="results">End preview</button></div>
+            <p class="small muted">The clock advances one working day at a time.</p>
+            <div class="button-row"><button class="button button-secondary button-small" id="run-pause" type="button">Pause</button></div>
             <hr class="side-divider">
             <div class="cost-line"><span>Estimated total cost</span><strong id="running-cost-sidebar">—</strong></div>
             <div class="cost-line" style="margin-top: 8px"><span>Forecast finish</span><strong id="running-finish-sidebar">—</strong></div>
+            <p class="running-edit-note" style="margin-bottom: 0; margin-top: 12px">While running, only activity durations can be changed. Schedule and relationship edits must be made before Start.</p>
           </section>
           <section class="card side-panel">
             <h3>Event log</h3>
-            <div class="empty-state small">No event data in the static mockup.</div>
+            <p class="micro muted" id="event-calibration-note">Calibrated event rates are not available; random events are disabled.</p>
+            <ul class="event-log-list" id="running-event-log" aria-live="polite"></ul>
+            <div class="event-test-controls" id="event-test-controls" hidden>
+              <label class="micro" for="test-event-type">Test-only controlled event</label>
+              <div class="button-row">
+                <select class="edit-select" id="test-event-type" aria-label="Controlled test event">
+                  <option value="weather">Weather delay</option>
+                  <option value="material">Material delay</option>
+                  <option value="rework">Rework</option>
+                  <option value="hazard">Regional hazard disruption</option>
+                  <option value="catastrophic">Catastrophic site loss</option>
+                </select>
+                <button class="button button-secondary button-small" type="button" id="inject-test-event">Inject</button>
+              </div>
+              <p class="micro muted" style="margin-bottom: 0">No probabilities are assigned to these manual test events.</p>
+            </div>
           </section>
         </aside>
       </div>
-
-      <div class="run-samples">
-        <article class="card modal-preview">
-          <h3><span class="modal-icon" aria-hidden="true">W</span>Weekly pause preview</h3>
-          <p class="small muted">Week — done. Any changes?</p>
-          <div class="button-row"><span class="tag tag-gold">Countdown preview · 15 sec</span><button class="button button-secondary button-small" type="button" disabled>Resume</button></div>
-        </article>
-        <article class="card modal-preview">
-          <h3><span class="modal-icon event" aria-hidden="true">!</span>Event pause preview</h3>
-          <p class="small muted">Example event notification and impact details would appear here.</p>
-          <button class="button button-secondary button-small" type="button" disabled>Continue</button>
-        </article>
-      </div>
     </section>
+
+    <div class="pause-overlay" id="weekly-pause-modal" role="dialog" aria-modal="false" aria-labelledby="weekly-pause-title" hidden>
+      <section class="pause-dialog">
+        <p class="eyebrow">Weekly review</p>
+        <h2 id="weekly-pause-title">Week complete</h2>
+        <p class="small muted" id="weekly-pause-detail">Review progress before the clock resumes.</p>
+        <p class="tag tag-gold" id="weekly-countdown">Resuming in 15 seconds</p>
+        <button class="button button-primary" type="button" id="weekly-resume">Resume now</button>
+      </section>
+    </div>
+
+    <div class="pause-overlay" id="event-pause-modal" role="dialog" aria-modal="false" aria-labelledby="event-pause-title" hidden>
+      <section class="pause-dialog">
+        <p class="eyebrow">Event pause</p>
+        <h2 id="event-pause-title">Event applied</h2>
+        <p class="small muted" id="event-pause-detail"></p>
+        <button class="button button-primary" type="button" id="event-continue">Continue</button>
+      </section>
+    </div>
 
     <section class="screen" id="results" role="tabpanel" aria-labelledby="results-title" hidden>
       <div class="page-heading">
         <div>
-          <p class="eyebrow">Project 1 · Planning estimate</p>
+          <p class="eyebrow" id="results-eyebrow">Project 1 · Attempt 1</p>
           <h1 id="results-title">Project results</h1>
           <p class="muted" id="result-project-description" style="margin: 0">New single-family home · current plan estimate.</p>
         </div>
-        <span class="tag tag-green">Estimate</span>
+        <span class="tag tag-green" id="results-state-tag">Attempt results</span>
       </div>
 
       <div class="results-grid">
@@ -1130,30 +1172,30 @@
         </section>
         <section class="card panel">
           <div class="panel-heading"><div><h2>Event log</h2><p class="small muted" style="margin: 0">Impact by week and activity</p></div></div>
-          <div class="empty-state">Event records will appear here after simulation is implemented.</div>
+          <ul class="event-log-list" id="results-event-log" aria-live="polite"></ul>
           <div class="button-row" style="margin-top: 18px">
-            <button class="button button-primary" type="button" data-go="planning">Try again</button>
-            <button class="button button-secondary" type="button" data-go="final-score">Next project</button>
+            <button class="button button-primary" type="button" id="retry-attempt">Try again</button>
+            <button class="button button-secondary" type="button" id="next-project">Next project</button>
           </div>
         </section>
       </div>
-      <div class="callout" id="result-status" style="margin-top: 16px">This screen shows the current planning estimate; the run clock and events are not active.</div>
+      <div class="callout" id="result-status" style="margin-top: 16px"></div>
     </section>
 
     <section class="screen" id="final-score" role="tabpanel" aria-labelledby="final-title" hidden>
       <div class="page-heading">
         <div>
-          <p class="eyebrow">All projects complete</p>
+          <p class="eyebrow">All activity sets complete</p>
           <h1 id="final-title">Your final score</h1>
-          <p class="muted" style="margin: 0">A preview of the three-project summary.</p>
+          <p class="muted" style="margin: 0">Scores update after both attempts for each available activity set.</p>
         </div>
-        <span class="tag tag-green">Final score preview</span>
+        <span class="tag tag-green">Final score</span>
       </div>
 
       <div class="final-score-hero">
         <p class="eyebrow">Total score</p>
         <div class="final-score">— <span style="font-size: .35em; letter-spacing: 0">/ 600</span></div>
-        <p style="color: #d7e7dc; margin: 0">Scores will be calculated after gameplay is implemented.</p>
+        <p style="color: #d7e7dc; margin: 0">Best attempt per activity set; each score is out of 200 points.</p>
       </div>
 
       <div class="project-score-grid">
@@ -1161,24 +1203,24 @@
           <p class="eyebrow">Project 1</p><h3>New single-family home</h3>
           <div class="cost-line"><span>Best attempt</span><strong>— / 200</strong></div>
           <div class="score-track"><div class="score-fill"></div></div>
-          <p class="micro muted" style="margin: 0">Activity set SFH-01</p>
+          <p class="micro muted" style="margin: 0">Activity set pending</p>
         </article>
         <article class="card project-score">
-          <p class="eyebrow">Project 2</p><h3>Project concept preview</h3>
+          <p class="eyebrow">Project 2</p><h3>Residential project</h3>
           <div class="cost-line"><span>Best attempt</span><strong>— / 200</strong></div>
-          <div class="score-track"><div class="score-fill" style="width: 42%"></div></div>
-          <p class="micro muted" style="margin: 0">Selected from the chosen sector</p>
+          <div class="score-track"><div class="score-fill" style="width: 0%"></div></div>
+          <p class="micro muted" style="margin: 0">Activity set pending</p>
         </article>
         <article class="card project-score">
-          <p class="eyebrow">Project 3</p><h3>Project concept preview</h3>
+          <p class="eyebrow">Project 3</p><h3>Residential project</h3>
           <div class="cost-line"><span>Best attempt</span><strong>— / 200</strong></div>
-          <div class="score-track"><div class="score-fill" style="width: 68%"></div></div>
-          <p class="micro muted" style="margin: 0">Selected from the chosen sector</p>
+          <div class="score-track"><div class="score-fill" style="width: 0%"></div></div>
+          <p class="micro muted" style="margin: 0">Activity set pending</p>
         </article>
       </div>
 
       <div class="button-row" style="justify-content: center; margin-top: 24px">
-        <button class="button button-primary" type="button" data-go="home">Play again <span aria-hidden="true">→</span></button>
+        <button class="button button-primary" type="button" id="play-again" data-go="home">Play again <span aria-hidden="true">→</span></button>
         <button class="button button-secondary" type="button" data-go="results">Review results</button>
       </div>
     </section>
@@ -1287,11 +1329,74 @@
     let currentPlan = null;
     let currentSchedule = null;
     let currentEstimate = null;
+    let runState = null;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const fastTestMode = urlParams.get("speed") === "fast";
+    const requestedSeed = urlParams.get("seed");
+    if (requestedSeed !== null && !/^-?\d+$/.test(requestedSeed)) {
+      throw new Error("The test seed must be a whole number");
+    }
+    const gameSeed = requestedSeed === null
+      ? Math.floor(Math.random() * 0x7fffffff)
+      : Number(requestedSeed) >>> 0;
+    const projectSetIds = residentialSingleFamily.sets.map((set) => set.id);
+    let gameState = null;
 
     function getRequiredElement(id) {
       const element = document.getElementById(id);
-      if (!element) throw new Error(`Missing required mockup element: ${id}`);
+      if (!element) throw new Error(`Missing required screen element: ${id}`);
       return element;
+    }
+
+    function makeSeededRandom(seed) {
+      if (!Number.isInteger(seed)) throw new TypeError("Seed must be a whole number");
+      let state = seed >>> 0;
+      if (state === 0) state = 0x6d2b79f5;
+      return () => {
+        state ^= state << 13;
+        state ^= state >>> 17;
+        state ^= state << 5;
+        return (state >>> 0) / 0x100000000;
+      };
+    }
+
+    function deriveSeed(seed, text) {
+      let hash = seed >>> 0;
+      for (let index = 0; index < text.length; index += 1) {
+        hash ^= text.charCodeAt(index);
+        hash = Math.imul(hash, 0x01000193);
+      }
+      return hash >>> 0;
+    }
+
+    function drawProjectSets(seed, firstSetId) {
+      if (!projectSetIds.includes(firstSetId)) throw new Error(`Unknown activity set: ${firstSetId}`);
+      const random = makeSeededRandom(seed);
+      const remaining = projectSetIds.filter((id) => id !== firstSetId);
+      for (let index = remaining.length - 1; index > 0; index -= 1) {
+        const swapIndex = Math.floor(random() * (index + 1));
+        [remaining[index], remaining[swapIndex]] = [remaining[swapIndex], remaining[index]];
+      }
+      return [firstSetId, ...remaining];
+    }
+
+    function generateEventStream(seed) {
+      if (!Number.isInteger(seed)) throw new TypeError("Event stream seed must be a whole number");
+      return { seed: seed >>> 0, events: [], calibratedTypes: [] };
+    }
+
+    function startNewGame(firstSetId, seed = gameSeed) {
+      const projectQueue = drawProjectSets(seed, firstSetId);
+      gameState = {
+        seed: seed >>> 0,
+        projectQueue,
+        projectIndex: 0,
+        attempts: projectQueue.map(() => []),
+        scenarioStreams: projectQueue.map((setId) =>
+          generateEventStream(deriveSeed(seed, `scenario:${setId}`))
+        )
+      };
     }
 
     function addCell(row, text, fieldClass) {
@@ -1307,9 +1412,12 @@
       row.append(cell);
     }
 
-    function calculateCPM(activities, relationships) {
+    function calculateCPM(activities, relationships, actuals = {}) {
       if (!Array.isArray(activities) || !Array.isArray(relationships)) {
         throw new TypeError("Activities and relationships must be arrays");
+      }
+      if (!actuals || typeof actuals !== "object" || Array.isArray(actuals)) {
+        throw new TypeError("Actual activity dates must be an object");
       }
 
       const byId = new Map();
@@ -1362,6 +1470,18 @@
       const dates = new Map();
       order.forEach((id) => {
         const activity = byId.get(id);
+        const actual = actuals[id];
+        if (actual) {
+          if (!Number.isInteger(actual.ES) || actual.ES < 0) {
+            throw new Error(`Activity ${id} actual start must be a non-negative whole day`);
+          }
+          const actualFinish = actual.finished ? actual.EF : actual.ES + activity.duration;
+          if (!Number.isInteger(actualFinish) || actualFinish < actual.ES) {
+            throw new Error(`Activity ${id} actual finish must be a whole day after its start`);
+          }
+          dates.set(id, { ES: actual.ES, EF: actualFinish });
+          return;
+        }
         const start = Math.max(activity.plannedStart, ...incoming.get(id).map((relationship) => {
           const predecessor = dates.get(relationship.predecessor);
           if (relationship.type === "FS") return predecessor.EF + relationship.lag;
@@ -1522,7 +1642,7 @@
 
     window.calculateCostAndScore = calculateCostAndScore;
 
-    function renderChartRows(containerId, activities, schedule, isRunning, projectFinish) {
+    function renderChartRows(containerId, activities, schedule, isRunning, projectFinish, todayDay = 0) {
       const container = getRequiredElement(containerId);
       container.replaceChildren();
       const scaleDays = Math.max(40, Math.ceil(projectFinish / 10) * 10);
@@ -1554,7 +1674,8 @@
         const durationPercent = activity.duration / scaleDays * 100;
         const floatPercent = result.totalFloat / scaleDays * 100;
         const bar = document.createElement("span");
-        bar.className = result.critical ? "bar critical" : "bar";
+        const runStatus = isRunning && runState ? getRunActivityStatus(activity.id) : "";
+        bar.className = `${result.critical ? "bar critical" : "bar"}${runStatus === "complete" ? " complete" : ""}${runStatus === "in-progress" ? " active" : ""}`;
         bar.style.setProperty("--start", `${startPercent}%`);
         bar.style.setProperty("--length", `${durationPercent}%`);
         bar.textContent = `${activity.duration}d`;
@@ -1598,6 +1719,7 @@
         if (isRunning) {
           const todayMarker = document.createElement("span");
           todayMarker.className = "today-marker";
+          todayMarker.style.left = `${Math.max(0, Math.min(100, (todayDay / scaleDays) * 100))}%`;
           if (index === 0) {
             const markerLabel = document.createElement("span");
             markerLabel.className = "marker-label";
@@ -1690,6 +1812,634 @@
       }).format(parseISODate(dateString));
     }
 
+    function getRunActivityStatus(activityId) {
+      if (!runState) return "not-started";
+      const actual = runState.actuals[activityId];
+      if (actual && actual.finished) return "complete";
+      if (actual) return "in-progress";
+      return "not-started";
+    }
+
+    function runCalculation() {
+      return calculateCPM(currentPlan.activities.map((activity) => ({
+        ...activity,
+        plannedStart: activity.plannedStartDay === null ? 0 : activity.plannedStartDay - 1
+      })), currentPlan.relationships, runState ? runState.actuals : {});
+    }
+
+    function synchronizeRunActuals() {
+      let calculation = runCalculation();
+      calculation.activities.forEach((result) => {
+        const activity = currentPlan.activities.find((item) => item.id === result.id);
+        const actual = runState.actuals[result.id];
+        if (!actual && result.ES <= runState.clockDay) {
+          const start = Math.max(runState.clockDay, result.ES);
+          const finish = start + activity.duration;
+          runState.actuals[result.id] = runState.clockDay >= finish
+            ? { ES: start, EF: finish, finished: true }
+            : { ES: start };
+        } else if (actual && !actual.finished && runState.clockDay >= result.EF) {
+          runState.actuals[result.id] = { ES: actual.ES, EF: result.EF, finished: true };
+        }
+      });
+      calculation = runCalculation();
+      currentSchedule = new Map(calculation.activities.map((activity) => [activity.id, activity]));
+      return calculation;
+    }
+
+    function getRunEstimate(calculation) {
+      const project = residentialSingleFamily.project;
+      const accounting = runState.accounting;
+      const estimate = calculateCostAndScore({
+        budget: project.budgetAmount,
+        baseCost: accounting.baseCost,
+        crashCost: accounting.crashCost,
+        lengtheningRefund: accounting.lengtheningRefund,
+        changeFees: accounting.changeFees,
+        overtimePremiumRate: project.overtimePremiumRate,
+        eventCost: accounting.eventCost,
+        generalConditionsRate: project.generalConditionsRate,
+        liquidatedDamagesRate: project.liquidatedDamagesRate,
+        startDate: project.startDateISO,
+        contractWeekdays: 40,
+        actualFinishWorkingDay: Math.max(1, calculation.projectFinish),
+        workWeekDays: currentPlan.workWeekDays
+      });
+      return {
+        ...estimate,
+        baseCost: accounting.baseCost,
+        crashCost: accounting.crashCost,
+        lengtheningRefund: accounting.lengtheningRefund,
+        changeFees: accounting.changeFees,
+        eventCost: accounting.eventCost
+      };
+    }
+
+    function renderEventLog(containerId, entries) {
+      const list = getRequiredElement(containerId);
+      list.replaceChildren();
+      entries.forEach((message) => {
+        const item = document.createElement("li");
+        item.textContent = message;
+        list.append(item);
+      });
+      if (!entries.length) {
+        const item = document.createElement("li");
+        item.textContent = "No events have occurred.";
+        list.append(item);
+      }
+    }
+
+    function renderRunningActivities() {
+      const body = getRequiredElement("running-activities-body");
+      body.replaceChildren();
+      if (!runState) return;
+
+      currentPlan.activities.forEach((activity) => {
+        const row = document.createElement("tr");
+        const result = currentSchedule.get(activity.id);
+        const status = getRunActivityStatus(activity.id);
+        addCell(row, activity.id);
+        addCell(row, activity.name);
+        const statusCell = document.createElement("td");
+        const statusTag = document.createElement("span");
+        statusTag.className = status === "complete" ? "tag tag-green" : status === "in-progress" ? "tag tag-gold" : "tag";
+        statusTag.textContent = status === "complete" ? "Complete" : status === "in-progress" ? "In progress" : "Not started";
+        statusCell.append(statusTag);
+        row.append(statusCell);
+
+        const actual = runState.actuals[activity.id];
+        const elapsed = actual ? Math.max(0, runState.clockDay - actual.ES) : 0;
+        const remaining = actual && !actual.finished ? Math.max(1, result.EF - runState.clockDay) : activity.duration;
+        const durationCell = document.createElement("td");
+        durationCell.textContent = status === "complete" ? "0 days" : `${remaining} days`;
+        row.append(durationCell);
+
+        const changeCell = document.createElement("td");
+        if (status === "complete") {
+          changeCell.textContent = "Locked";
+        } else {
+          const queued = runState.pendingEdits.filter((edit) => edit.activityId === activity.id).slice(-1)[0];
+          const maxDuration = Math.max(activity.duration, activity.normalDuration + 5);
+          const input = createEditInput({
+            value: queued ? queued.value : status === "in-progress" ? remaining : activity.duration,
+            min: status === "in-progress" ? 1 : activity.minimumDuration,
+            max: status === "in-progress" ? Math.max(1, maxDuration - elapsed) : maxDuration,
+            label: `${activity.id} ${status === "in-progress" ? "remaining" : "total"} duration in working days`,
+            dataset: { runDuration: activity.id, runStatus: status }
+          });
+          input.disabled = runState.status === "complete" || runState.status === "catastrophic";
+          changeCell.append(input);
+          if (queued) {
+            const note = document.createElement("span");
+            note.className = "running-edit-note";
+            note.textContent = "Queued";
+            changeCell.append(note);
+          }
+        }
+        row.append(changeCell);
+        body.append(row);
+      });
+    }
+
+    function renderRunUI() {
+      const heading = getRequiredElement("run-state-heading");
+      const detail = getRequiredElement("run-state-detail");
+      const counter = getRequiredElement("run-day-counter");
+      const pauseButton = getRequiredElement("run-pause");
+      const testControls = getRequiredElement("event-test-controls");
+      testControls.hidden = !fastTestMode;
+
+      if (!runState) {
+        heading.textContent = "Ready to run";
+        detail.textContent = "Start the attempt from Planning to begin the workday clock.";
+        counter.textContent = "Workday 0";
+        getRequiredElement("running-screen-tag").textContent = "Run ready";
+        pauseButton.disabled = true;
+        getRequiredElement("inject-test-event").disabled = true;
+        getRequiredElement("running-activities-body").replaceChildren();
+        renderEventLog("running-event-log", []);
+        return;
+      }
+
+      const projectNumber = gameState.projectIndex + 1;
+      getRequiredElement("running-eyebrow").textContent =
+        `Project ${projectNumber} · Activity set ${activeSet.id} · Attempt ${runState.attemptNumber}`;
+      getRequiredElement("running-screen-tag").textContent =
+        runState.status === "complete" || runState.status === "catastrophic" ? "Attempt complete" : "Live run";
+
+      const date = dateAtWorkingDay(
+        residentialSingleFamily.project.startDateISO,
+        Math.max(1, runState.clockDay),
+        currentPlan.workWeekDays
+      );
+      const queuedEdits = runState.pendingEdits.length;
+      const queuedMessage = queuedEdits
+        ? `${queuedEdits} duration ${queuedEdits === 1 ? "edit is" : "edits are"} queued for the next workday. `
+        : "";
+      counter.textContent = `Workday ${runState.clockDay}`;
+      if (runState.status === "running") {
+        heading.textContent = "Clock running";
+        detail.textContent = `${queuedMessage}Workday ${runState.clockDay} · ${formatDate(date.toISOString().slice(0, 10))}`;
+      } else if (runState.status === "manual-paused") {
+        heading.textContent = "Clock paused";
+        detail.textContent = `${queuedMessage}Resume when you are ready.`;
+      } else if (runState.status === "weekly-paused") {
+        heading.textContent = "Weekly review";
+        detail.textContent = `${queuedMessage}The clock resumes when the countdown ends or you choose Resume.`;
+      } else if (runState.status === "event-paused") {
+        heading.textContent = "Event pause";
+        detail.textContent = `${queuedMessage}Review the event impact, then continue the attempt.`;
+      } else {
+        heading.textContent = runState.status === "catastrophic" ? "Attempt ended: site loss" : "Project complete";
+        detail.textContent = `Finished at workday ${runState.clockDay} · ${formatDate(date.toISOString().slice(0, 10))}`;
+      }
+      pauseButton.disabled = ["complete", "catastrophic", "weekly-paused", "event-paused"].includes(runState.status);
+      pauseButton.textContent = runState.status === "manual-paused" ? "Resume" : "Pause";
+      getRequiredElement("inject-test-event").disabled =
+        !fastTestMode || ["complete", "catastrophic"].includes(runState.status);
+
+      const estimate = getRunEstimate({ projectFinish: currentSchedule.size
+        ? Math.max(...Array.from(currentSchedule.values(), (activity) => activity.EF))
+        : 1 });
+      getRequiredElement("running-finish-forecast").textContent = formatDate(estimate.actualFinishDate);
+      getRequiredElement("running-cost-forecast").textContent = formatMoney(estimate.totalCost);
+      getRequiredElement("running-cost-sidebar").textContent = formatMoney(estimate.totalCost);
+      getRequiredElement("running-finish-sidebar").textContent = formatDate(estimate.actualFinishDate);
+      renderRunningActivities();
+      renderEventLog("running-event-log", runState.eventLog);
+      const catastrophicOption = getRequiredElement("test-event-type").querySelector("option[value='catastrophic']");
+      if (catastrophicOption) catastrophicOption.disabled = runState.attemptNumber === 2;
+    }
+
+    function setPlanningLocked(locked) {
+      [
+        getRequiredElement("activity-set-select"),
+        getRequiredElement("reset-plan"),
+        getRequiredElement("start-plan"),
+        getRequiredElement("add-relationship"),
+        getRequiredElement("new-rel-predecessor"),
+        getRequiredElement("new-rel-successor"),
+        getRequiredElement("new-rel-type"),
+        getRequiredElement("new-rel-lag")
+      ].forEach((control) => { control.disabled = locked; });
+      const gameStarted = Boolean(gameState && (
+        gameState.projectIndex > 0 || gameState.attempts.some((attempts) => attempts.length > 0)
+      ));
+      getRequiredElement("activity-set-select").disabled = locked || gameStarted;
+      document.querySelectorAll(".workweek-choice input, #planning-activities-body input, #planning-activities-body select, #planning-activities-body button")
+        .forEach((control) => { control.disabled = locked; });
+    }
+
+    function queueRunEdit(input) {
+      if (!runState || runState.status === "complete" || runState.status === "catastrophic") return;
+      const activity = currentPlan.activities.find((item) => item.id === input.dataset.runDuration);
+      if (!activity) throw new Error(`Unknown activity: ${input.dataset.runDuration}`);
+      const status = getRunActivityStatus(activity.id);
+      if (status === "complete") {
+        renderRunUI();
+        return;
+      }
+      const value = Number(input.value);
+      const actual = runState.actuals[activity.id];
+      const elapsed = actual ? Math.max(0, runState.clockDay - actual.ES) : 0;
+      const minimum = status === "in-progress" ? 1 : activity.minimumDuration;
+      const maximum = status === "in-progress"
+        ? Math.max(activity.duration, activity.normalDuration + 5) - elapsed
+        : activity.normalDuration + 5;
+      if (!Number.isInteger(value) || value < minimum || value > maximum) {
+        getRequiredElement("run-state-detail").textContent = `Duration must be between ${minimum} and ${maximum} working days.`;
+        renderRunUI();
+        return;
+      }
+      runState.pendingEdits.push({ activityId: activity.id, value, status });
+      getRequiredElement("run-state-detail").textContent = `${activity.id} duration edit queued for the next workday.`;
+      renderRunUI();
+    }
+
+    function applyPendingRunEdits() {
+      const edits = runState.pendingEdits.splice(0);
+      edits.forEach((edit) => {
+        const activity = currentPlan.activities.find((item) => item.id === edit.activityId);
+        const status = getRunActivityStatus(activity.id);
+        if (status === "complete") {
+          runState.eventLog.push(`${activity.id} duration edit was skipped because the activity completed before the next tick.`);
+          return;
+        }
+        const actual = runState.actuals[activity.id];
+        const elapsed = actual ? Math.max(0, runState.clockDay - actual.ES) : 0;
+        const nextDuration = status === "in-progress" ? elapsed + edit.value : edit.value;
+        const difference = nextDuration - activity.duration;
+        if (difference < 0) runState.accounting.crashCost += -difference * activity.crashCostPerDay;
+        if (difference > 0) runState.accounting.lengtheningRefund += difference * activity.crashCostPerDay * 0.5;
+        activity.duration = nextDuration;
+        runState.accounting.changeFees += residentialSingleFamily.project.changeFeeAmount;
+        runState.eventLog.push(`${activity.id} duration changed to ${nextDuration} working days; ${formatMoney(residentialSingleFamily.project.changeFeeAmount)} edit fee applied.`);
+      });
+    }
+
+    function getWeekKey(date) {
+      const mondayOffset = date.getUTCDay() === 0 ? -6 : 1 - date.getUTCDay();
+      return addCalendarDays(date, mondayOffset).toISOString().slice(0, 10);
+    }
+
+    function clearRunTimers() {
+      if (!runState) return;
+      if (runState.tickTimer) clearTimeout(runState.tickTimer);
+      if (runState.countdownTimer) clearInterval(runState.countdownTimer);
+      runState.tickTimer = null;
+      runState.countdownTimer = null;
+    }
+
+    function scheduleRunTick(delay = fastTestMode ? 100 : 2000) {
+      if (!runState || runState.status !== "running") return;
+      runState.tickTimer = setTimeout(advanceRunDay, delay);
+    }
+
+    function pauseForWeek(weekNumber) {
+      runState.status = "weekly-paused";
+      runState.countdownRemaining = fastTestMode ? 750 : 15000;
+      getRequiredElement("weekly-pause-title").textContent = `Week ${weekNumber} complete`;
+      getRequiredElement("weekly-pause-detail").textContent = `Workday ${runState.clockDay} is complete. Any changes?`;
+      getRequiredElement("weekly-pause-modal").hidden = false;
+      const updateCountdown = () => {
+        const seconds = Math.ceil(runState.countdownRemaining / 1000);
+        getRequiredElement("weekly-countdown").textContent = `Resuming in ${seconds} ${seconds === 1 ? "second" : "seconds"}`;
+      };
+      updateCountdown();
+      runState.countdownTimer = setInterval(() => {
+        runState.countdownRemaining -= fastTestMode ? 50 : 1000;
+        if (runState.countdownRemaining <= 0) {
+          resumeAfterWeeklyPause();
+        } else {
+          updateCountdown();
+        }
+      }, fastTestMode ? 50 : 1000);
+      renderRunUI();
+    }
+
+    function resumeAfterWeeklyPause() {
+      if (!runState || runState.status !== "weekly-paused") return;
+      clearRunTimers();
+      getRequiredElement("weekly-pause-modal").hidden = true;
+      runState.status = "running";
+      renderRunUI();
+      scheduleRunTick();
+    }
+
+    function makeControlledTestEvent(type, targetId) {
+      if (!["weather", "material", "rework", "hazard", "catastrophic"].includes(type)) {
+        throw new Error(`Unsupported test event type: ${type}`);
+      }
+      if (targetId !== undefined && (typeof targetId !== "string" || !targetId)) {
+        throw new Error("A controlled event target must be a non-empty activity ID");
+      }
+      if (runState && runState.attemptNumber === 2 && type === "catastrophic") {
+        throw new Error("Catastrophic events are suppressed on attempt 2");
+      }
+      return targetId === undefined ? { type } : { type, targetId };
+    }
+
+    function queueControlledTestEvent(input) {
+      if (!fastTestMode) throw new Error("Controlled events are available only in fast test mode");
+      if (!runState || ["complete", "catastrophic"].includes(runState.status)) {
+        throw new Error("Start an active attempt before injecting a controlled event");
+      }
+      if (typeof input !== "string" && (!input || typeof input !== "object" || Array.isArray(input))) {
+        throw new TypeError("A controlled event must be a type or an event object");
+      }
+      const type = typeof input === "string" ? input : input.type;
+      const event = makeControlledTestEvent(type, typeof input === "string" ? undefined : input.targetId);
+      runState.pendingEvents.push(event);
+    }
+
+    function processControlledTestEvent(event) {
+      const activities = currentPlan.activities;
+      const inProgress = activities.filter((activity) => getRunActivityStatus(activity.id) === "in-progress");
+      const notStarted = activities.filter((activity) => getRunActivityStatus(activity.id) === "not-started");
+      const completed = activities.filter((activity) => getRunActivityStatus(activity.id) === "complete");
+      const justFinished = completed.filter((activity) => runState.actuals[activity.id].EF === runState.clockDay);
+      let impact = "";
+
+      if (event.type === "weather") {
+        const target = event.targetId
+          ? inProgress.find((activity) => activity.id === event.targetId && activity.outdoor)
+          : inProgress.find((activity) => activity.outdoor);
+        if (target) {
+          target.duration += 1;
+          impact = `${target.id} outdoor work delayed by 1 working day.`;
+        }
+      } else if (event.type === "material") {
+        const target = event.targetId
+          ? notStarted.find((activity) => activity.id === event.targetId)
+          : notStarted[0];
+        if (target) {
+          const previousStart = currentSchedule.get(target.id).ES + 1;
+          target.plannedStartDay = Math.max(target.plannedStartDay || 1, runState.clockDay + 7);
+          const delayedStart = runCalculation().activities.find((activity) => activity.id === target.id).ES + 1;
+          impact = delayedStart > previousStart
+            ? `${target.id} earliest start moved from workday ${previousStart} to workday ${delayedStart} (today + 7 working days).`
+            : `${target.id} has no schedule delay because its logic already starts it on workday ${delayedStart} or later.`;
+        }
+      } else if (event.type === "rework") {
+        const eligible = [...inProgress, ...justFinished];
+        const target = event.targetId
+          ? eligible.find((activity) => activity.id === event.targetId)
+          : inProgress[0] || justFinished[0];
+        if (target) {
+          const actual = runState.actuals[target.id];
+          if (actual && actual.finished) {
+            runState.actuals[target.id] = { ES: actual.ES };
+          }
+          target.duration += 2;
+          runState.accounting.eventCost += 1000;
+          impact = `${target.id} received 2 working days of rework and $1,000 in event cost.`;
+        }
+      } else if (event.type === "hazard" && inProgress.length) {
+        inProgress.forEach((activity) => { activity.duration += 5; });
+        runState.accounting.eventCost += 10000;
+        impact = `${inProgress.length} in-progress activities delayed by 5 working days; $10,000 event cost.`;
+      } else if (event.type === "catastrophic") {
+        impact = "Catastrophic site loss ended this attempt with 0 points.";
+        runState.eventLog.push(`Workday ${runState.clockDay}: ${impact}`);
+        runState.status = "catastrophic";
+        finishAttempt(true);
+        return;
+      }
+
+      if (!impact) impact = "No eligible activity; the event had no effect.";
+      const message = `Workday ${runState.clockDay} · ${event.type}: ${impact}`;
+      runState.eventLog.push(message);
+      renderPlanning();
+      renderRunUI();
+      getRequiredElement("event-pause-title").textContent = `${event.type[0].toUpperCase()}${event.type.slice(1)} event`;
+      getRequiredElement("event-pause-detail").textContent = impact;
+      getRequiredElement("event-pause-modal").hidden = false;
+      runState.status = "event-paused";
+      renderRunUI();
+    }
+
+    function processNextControlledEvent() {
+      if (!runState || !runState.pendingEvents.length) return false;
+      processControlledTestEvent(runState.pendingEvents.shift());
+      return true;
+    }
+
+    function advanceRunDay() {
+      if (!runState || runState.status !== "running") return;
+      const previousDate = dateAtWorkingDay(
+        residentialSingleFamily.project.startDateISO,
+        Math.max(1, runState.clockDay),
+        currentPlan.workWeekDays
+      );
+      runState.clockDay += 1;
+      applyPendingRunEdits();
+      const calculation = synchronizeRunActuals();
+      renderPlanning();
+      renderRunUI();
+
+      if (processNextControlledEvent()) return;
+
+      const allComplete = currentPlan.activities.every((activity) => runState.actuals[activity.id]?.finished);
+      if (allComplete) {
+        finishAttempt(false);
+        return;
+      }
+
+      const currentDate = dateAtWorkingDay(
+        residentialSingleFamily.project.startDateISO,
+        runState.clockDay,
+        currentPlan.workWeekDays
+      );
+      const nextDate = dateAtWorkingDay(
+        residentialSingleFamily.project.startDateISO,
+        runState.clockDay + 1,
+        currentPlan.workWeekDays
+      );
+      if (getWeekKey(currentDate) !== getWeekKey(nextDate)) {
+        runState.weekNumber += 1;
+        pauseForWeek(runState.weekNumber);
+        return;
+      }
+      if (currentDate < previousDate) throw new Error("Run calendar moved backwards");
+      scheduleRunTick();
+    }
+
+    function finishAttempt(catastrophic) {
+      if (!runState || !gameState) return;
+      clearRunTimers();
+      getRequiredElement("weekly-pause-modal").hidden = true;
+      getRequiredElement("event-pause-modal").hidden = true;
+      if (!catastrophic) runState.status = "complete";
+      const calculation = runCalculation();
+      currentSchedule = new Map(calculation.activities.map((activity) => [activity.id, activity]));
+      const estimate = getRunEstimate(calculation);
+      const result = {
+        ...estimate,
+        attemptScore: catastrophic ? 0 : estimate.attemptScore,
+        schedulePoints: catastrophic ? 0 : estimate.schedulePoints,
+        budgetPoints: catastrophic ? 0 : estimate.budgetPoints,
+        catastrophic,
+        setId: activeSet.id,
+        eventLog: [...runState.eventLog]
+      };
+      runState.result = result;
+      gameState.attempts[gameState.projectIndex].push(result);
+      setPlanningLocked(false);
+      renderPlanning();
+      renderRunUI();
+      renderAttemptResults(result);
+    }
+
+    function renderAttemptResults(result) {
+      const projectNumber = gameState.projectIndex + 1;
+      getRequiredElement("results-eyebrow").textContent =
+        `Project ${projectNumber} · ${activeSet.id} · Attempt ${runState.attemptNumber}`;
+      getRequiredElement("results-state-tag").textContent = result.catastrophic ? "Attempt ended" : "Attempt results";
+      getRequiredElement("result-project-description").textContent =
+        `${residentialSingleFamily.project.name} · ${residentialSingleFamily.project.location}`;
+      getRequiredElement("result-finish").textContent = formatDate(result.actualFinishDate);
+      getRequiredElement("result-finish").previousElementSibling.textContent =
+        result.catastrophic ? "Projected finish if resumed" : "Actual finish";
+      getRequiredElement("result-finish-note").textContent = result.catastrophic
+        ? `Attempt ended on workday ${runState.clockDay} before completion`
+        : result.daysEarly > 0
+          ? `${result.daysEarly} weekdays early · Contract ${formatDate(result.contractDate)}`
+          : result.daysEarly < 0
+            ? `${Math.abs(result.daysEarly)} weekdays late · Contract ${formatDate(result.contractDate)}`
+            : `On time · Contract ${formatDate(result.contractDate)}`;
+      getRequiredElement("result-total-cost").textContent = formatMoney(result.totalCost);
+      getRequiredElement("result-total-cost").previousElementSibling.textContent =
+        result.catastrophic ? "Projected total cost if resumed" : "Total cost";
+      getRequiredElement("result-schedule-points").textContent = `${result.schedulePoints} / 100`;
+      getRequiredElement("result-budget-points").textContent = `${result.budgetPoints} / 100`;
+      getRequiredElement("result-attempt-score").textContent = `${result.attemptScore} / 200`;
+      const categories = {
+        "result-base-cost": result.baseCost,
+        "result-crash-cost": result.crashCost,
+        "result-lengthening-refund": result.lengtheningRefund,
+        "result-change-fees": result.changeFees,
+        "result-overtime-cost": result.overtimeCost,
+        "result-event-cost": runState.accounting.eventCost,
+        "result-general-conditions": result.generalConditions,
+        "result-liquidated-damages": result.liquidatedDamages,
+        "result-breakdown-total": result.totalCost
+      };
+      Object.entries(categories).forEach(([id, amount]) => {
+        getRequiredElement(id).textContent = formatMoney(amount);
+      });
+      renderEventLog("results-event-log", result.eventLog);
+      getRequiredElement("result-status").textContent = result.catastrophic
+        ? "The attempt ended immediately with 0 points. Finish and cost values are projections from the last schedule, not completed work."
+        : `Attempt complete. Score: ${result.attemptScore} / 200. Scenario seed ${runState.scenarioStream.seed}; random events remain disabled because occurrence rates are not calibrated.`;
+      const attemptNumber = runState.attemptNumber;
+      getRequiredElement("retry-attempt").disabled = attemptNumber >= 2;
+      getRequiredElement("retry-attempt").textContent = attemptNumber >= 2 ? "Both attempts used" : "Try again";
+      getRequiredElement("next-project").disabled = attemptNumber < 2;
+      getRequiredElement("next-project").textContent = gameState.projectIndex === 2 ? "View final score" : "Next project";
+      showScreen("results");
+    }
+
+    function updateProjectLabels() {
+      if (!gameState) return;
+      const number = gameState.projectIndex + 1;
+      getRequiredElement("planning-eyebrow").textContent = `Project ${number} · Activity set ${activeSet.id}`;
+      getRequiredElement("results-eyebrow").textContent = `Project ${number} · ${activeSet.id}`;
+      getRequiredElement("result-project-description").textContent =
+        `${residentialSingleFamily.project.name} · ${residentialSingleFamily.project.location}`;
+      getRequiredElement("running-eyebrow").textContent =
+        `Project ${number} · Activity set ${activeSet.id} · Attempt ${gameState.attempts[gameState.projectIndex].length + 1}`;
+    }
+
+    function beginAttempt() {
+      if (!gameState) startNewGame(activitySetSelect.value, gameSeed);
+      const attemptNumber = gameState.attempts[gameState.projectIndex].length + 1;
+      if (attemptNumber > 2) throw new Error("Both attempts for this project are complete");
+      const planAtStart = clonePlan(currentPlan);
+      const initialEstimate = currentEstimate;
+      runState = {
+        status: "running",
+        attemptNumber,
+        clockDay: 0,
+        weekNumber: 0,
+        actuals: {},
+        pendingEdits: [],
+        pendingEvents: [],
+        eventLog: [],
+        scenarioStream: gameState.scenarioStreams[gameState.projectIndex],
+        planAtStart,
+        accounting: {
+          baseCost: initialEstimate.baseCost,
+          crashCost: initialEstimate.crashCost,
+          lengtheningRefund: initialEstimate.lengtheningRefund,
+          changeFees: initialEstimate.changeFees,
+          eventCost: 0
+        }
+      };
+      setPlanningLocked(true);
+      synchronizeRunActuals();
+      renderPlanning();
+      renderRunUI();
+      updateProjectLabels();
+      showScreen("running");
+      scheduleRunTick(fastTestMode ? 1000 : 2000);
+    }
+
+    function startNextProject() {
+      if (!gameState || gameState.attempts[gameState.projectIndex].length < 2) return;
+      if (gameState.projectIndex === gameState.projectQueue.length - 1) {
+        renderFinalScore();
+        showScreen("final-score");
+        return;
+      }
+      gameState.projectIndex += 1;
+      runState = null;
+      const nextSetId = gameState.projectQueue[gameState.projectIndex];
+      activitySetSelect.value = nextSetId;
+      renderActivitySet(nextSetId);
+      setPlanningLocked(false);
+      updateProjectLabels();
+      renderRunUI();
+      getRequiredElement("start-plan").textContent = "Start attempt";
+      getRequiredElement("retry-attempt").disabled = true;
+      getRequiredElement("next-project").disabled = true;
+      showScreen("planning");
+    }
+
+    function retryAttempt() {
+      if (!runState || !runState.result || runState.attemptNumber !== 1) return;
+      currentPlan = clonePlan(runState.planAtStart);
+      runState = null;
+      setPlanningLocked(false);
+      renderPlanning();
+      renderRunUI();
+      updateProjectLabels();
+      getRequiredElement("start-plan").textContent = "Start attempt 2";
+      getRequiredElement("retry-attempt").disabled = true;
+      getRequiredElement("next-project").disabled = true;
+      showScreen("planning");
+    }
+
+    function renderFinalScore() {
+      if (!gameState) return;
+      const results = gameState.attempts.map((attempts) =>
+        attempts.length ? Math.max(...attempts.map((result) => result.attemptScore)) : 0
+      );
+      const total = results.reduce((sum, score) => sum + score, 0);
+      const hero = document.querySelector(".final-score");
+      hero.innerHTML = `${total} <span style="font-size: .35em; letter-spacing: 0">/ 600</span>`;
+      const cards = Array.from(document.querySelectorAll(".project-score"));
+      cards.forEach((card, index) => {
+        const setId = gameState.projectQueue[index];
+        card.querySelector("h3").textContent = residentialSingleFamily.project.name;
+        card.querySelector(".cost-line strong").textContent = `${results[index]} / 200`;
+        card.querySelector(".score-fill").style.width = `${results[index] / 2}%`;
+        card.querySelector(".micro").textContent = `Activity set ${setId}`;
+      });
+      getRequiredElement("final-title").nextElementSibling.textContent =
+        `Total across ${gameState.projectQueue.length} activity sets · scenario seed ${gameState.seed}`;
+    }
+
     function renderEstimate(project, calculation, activities, relationships, schedule) {
       currentEstimate = getPlanningEstimate(project, calculation);
       const estimate = currentEstimate;
@@ -1720,12 +2470,14 @@
       getRequiredElement("plan-attempt-score").textContent = `${estimate.attemptScore} / 200`;
 
       getRequiredElement("result-finish").textContent = formatDate(estimate.actualFinishDate);
+      getRequiredElement("result-finish").previousElementSibling.textContent = "Forecast finish";
       getRequiredElement("result-finish-note").textContent = estimate.daysEarly > 0
         ? `${estimate.daysEarly} weekdays early · Contract ${formatDate(estimate.contractDate)}`
         : estimate.daysEarly < 0
           ? `${Math.abs(estimate.daysEarly)} weekdays late · Contract ${formatDate(estimate.contractDate)}`
           : `On time · Contract ${formatDate(estimate.contractDate)}`;
       getRequiredElement("result-total-cost").textContent = formatMoney(estimate.totalCost);
+      getRequiredElement("result-total-cost").previousElementSibling.textContent = "Estimated total cost";
       getRequiredElement("result-schedule-points").textContent = `${estimate.schedulePoints} / 100`;
       getRequiredElement("result-budget-points").textContent = `${estimate.budgetPoints} / 100`;
       getRequiredElement("result-attempt-score").textContent = `${estimate.attemptScore} / 200`;
@@ -1738,7 +2490,10 @@
       getRequiredElement("result-project-description").textContent = `${project.name} · current plan estimate.`;
 
       renderChartRows("planning-chart-rows", activities, schedule, false, calculation.projectFinish);
-      renderChartRows("running-chart-rows", activities, schedule, true, calculation.projectFinish);
+      renderChartRows(
+        "running-chart-rows", activities, schedule, true, calculation.projectFinish,
+        runState ? runState.clockDay : 0
+      );
       renderActivityRows("planning-activities-body", activities, relationships, schedule);
       renderRelationshipFormOptions(activities);
       document.querySelectorAll(".workweek-choice").forEach((choice) => {
@@ -1875,7 +2630,6 @@
       baselinePlan = { activities, relationships, workWeekDays: 5 };
       currentPlan = clonePlan(baselinePlan);
 
-      getRequiredElement("planning-set-id").textContent = set.id;
       getRequiredElement("planning-project-description").textContent = project.description;
       getRequiredElement("fixture-location").textContent = project.location;
       getRequiredElement("fixture-county").textContent = project.county;
@@ -1886,7 +2640,6 @@
       getRequiredElement("fixture-general-conditions").textContent = project.generalConditions;
       getRequiredElement("fixture-overtime").textContent = project.overtimePremium;
       getRequiredElement("fixture-liquidated-damages").textContent = project.liquidatedDamages;
-      getRequiredElement("running-set-id").textContent = set.id;
       getRequiredElement("running-project-description").textContent = `${project.name} · ${project.location}`;
 
       renderPlanning();
@@ -1894,10 +2647,7 @@
 
     function renderPlanning() {
       const project = residentialSingleFamily.project;
-      const calculation = calculateCPM(currentPlan.activities.map((activity) => ({
-        ...activity,
-        plannedStart: activity.plannedStartDay === null ? 0 : activity.plannedStartDay - 1
-      })), currentPlan.relationships);
+      const calculation = runCalculation();
       currentSchedule = new Map(calculation.activities.map((activity) => [activity.id, activity]));
       const activities = currentPlan.activities;
       const relationships = currentPlan.relationships;
@@ -1912,11 +2662,17 @@
       getRequiredElement("result-total-cost").nextElementSibling.textContent = `Contract budget · ${formatMoney(project.budgetAmount)}`;
       getRequiredElement("result-status").textContent = "Planning estimate only. No clock or event costs are included.";
       renderEstimate(project, calculation, activities, relationships, currentSchedule);
+      setPlanningLocked(Boolean(runState && ["running", "manual-paused", "weekly-paused", "event-paused"].includes(runState.status)));
     }
 
     const activitySetSelect = getRequiredElement("activity-set-select");
     activitySetSelect.addEventListener("change", (event) => {
+      runState = null;
+      startNewGame(event.target.value, gameSeed);
       renderActivitySet(event.target.value);
+      setPlanningLocked(false);
+      updateProjectLabels();
+      renderRunUI();
     });
 
     function applyPlanEdit(description, edit) {
@@ -2021,10 +2777,83 @@
     });
 
     getRequiredElement("start-plan").addEventListener("click", () => {
-      getRequiredElement("plan-message").textContent = `Preview started. ${formatMoney(currentEstimate.changeFees)} in net change fees are included in this estimate.`;
+      beginAttempt();
     });
 
     renderActivitySet(activitySetSelect.value);
+    startNewGame(activitySetSelect.value, gameSeed);
+    setPlanningLocked(false);
+    getRequiredElement("retry-attempt").disabled = true;
+    getRequiredElement("next-project").disabled = true;
+    getRequiredElement("start-plan").textContent = "Start attempt";
+    updateProjectLabels();
+    renderRunUI();
+
+    getRequiredElement("running-activities-body").addEventListener("change", (event) => {
+      if (event.target.dataset.runDuration) queueRunEdit(event.target);
+    });
+
+    getRequiredElement("run-pause").addEventListener("click", () => {
+      if (!runState) return;
+      if (runState.status === "manual-paused") {
+        runState.status = "running";
+        renderRunUI();
+        scheduleRunTick();
+      } else if (runState.status === "running") {
+        clearRunTimers();
+        runState.status = "manual-paused";
+        renderRunUI();
+      }
+    });
+
+    getRequiredElement("weekly-resume").addEventListener("click", resumeAfterWeeklyPause);
+    getRequiredElement("event-continue").addEventListener("click", () => {
+      if (!runState || runState.status !== "event-paused") return;
+      getRequiredElement("event-pause-modal").hidden = true;
+      runState.status = "running";
+      if (!processNextControlledEvent()) scheduleRunTick();
+      renderRunUI();
+    });
+
+    getRequiredElement("inject-test-event").addEventListener("click", () => {
+      queueControlledTestEvent(getRequiredElement("test-event-type").value);
+      getRequiredElement("run-state-detail").textContent = "Controlled test event queued for the next workday.";
+    });
+
+    getRequiredElement("retry-attempt").addEventListener("click", retryAttempt);
+    getRequiredElement("next-project").addEventListener("click", startNextProject);
+    getRequiredElement("play-again").addEventListener("click", () => {
+      runState = null;
+      startNewGame(activitySetSelect.value, gameSeed);
+      activitySetSelect.value = gameState.projectQueue[0];
+      renderActivitySet(gameState.projectQueue[0]);
+      setPlanningLocked(false);
+      updateProjectLabels();
+      renderRunUI();
+      renderRunUI();
+      getRequiredElement("start-plan").textContent = "Start attempt";
+      getRequiredElement("retry-attempt").disabled = true;
+      getRequiredElement("next-project").disabled = true;
+    });
+
+    if (fastTestMode) {
+      window.fieldworkTest = {
+        drawProjectSets,
+        generateEventStream,
+        queueEvent: queueControlledTestEvent,
+        getState: () => runState ? {
+          status: runState.status,
+          attemptNumber: runState.attemptNumber,
+          clockDay: runState.clockDay,
+          weekNumber: runState.weekNumber,
+          projectQueue: [...gameState.projectQueue],
+          scenarioSeed: runState.scenarioStream.seed,
+          generatedEvents: runState.scenarioStream.events.length,
+          eventLog: [...runState.eventLog],
+          completed: Object.values(runState.actuals).filter((actual) => actual.finished).length
+        } : null
+      };
+    }
 
     function showScreen(id) {
       const target = screens.find((screen) => screen.id === id);

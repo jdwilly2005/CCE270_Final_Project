@@ -262,3 +262,19 @@
 **Validation:** The mixed-relationship CPM case matched every expected ES, EF, LS, LF, and float value. All three fixtures still calculate to working day 35, with 8 critical activities and a $95,000 baseline cost. Spec cost/scoring case 2 returned $22,600 total cost, 40 schedule points, 0 budget points, and 40 attempt points. Also tested duration crash and lengthening, planned-start fees, relationship edits and loop rejection, add/remove net changes, Reset, 6-day overtime, exact on-time/on-budget scoring, score caps, Saturday/Sunday scoring, and a schedule extended to working day 75. `git diff --check` passed. Seeded-event and live-run checks are not part of this stage.
 
 **Did it work:** Yes. Step 3 is committed and pushed; Step 4's planning, cost, and score calculations are browser-tested and ready for review without a commit.
+
+## 2026-12-07 — Build Step 5 run loop
+
+**Who:** Andrew Rice
+
+**What they asked:** Continue with Step 5 of the staged construction-scheduling app after Step 4.
+
+**What changed:**
+- Added the workday clock, live activity status and chart marker, manual pause, week-boundary countdowns, and run-time duration edits applied at the next workday tick. Completed activities are locked.
+- Added seeded ordering of the three currently available residential activity sets, two attempts per set, retry and progression screens, per-attempt scoring, and a final score summary.
+- Added explicit fast-test-only event injection for weather, material delay, rework, regional hazard, and catastrophic site loss. Normal random events remain disabled because the spec's occurrence rates and location sampling frame are not calibrated.
+- Updated the player-facing descriptions to identify the prototype and calibration limits.
+
+**Validation:** Re-ran the spec's mixed-relationship CPM case and cost/scoring case 2; all three fixture baselines still finish on working day 35 with 8 critical activities and $95,000 estimated cost. Browser-tested the normal 2-second workday tick; weekly and event pauses with edits; next-tick fees and remaining-duration changes; all controlled event effects, no-target behavior, catastrophic 0-point result and attempt-2 suppression; deterministic ordering and same scenario seed across retries; all six attempts and final score; and `git diff --check`. No browser page errors or VS Code problems were reported.
+
+**Did it work:** Yes. Step 5's run loop and progression work with the currently available fixtures. Random event generation remains intentionally disabled pending calibration, and live relationship/planned-start editing remains a before-Start planning action in this stage.
