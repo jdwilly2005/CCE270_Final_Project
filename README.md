@@ -18,6 +18,8 @@ Construction management and civil engineering students (for example, CCE 270 cla
 
 ## Run the game
 
+**Play online:** https://jdwilly2005.github.io/CCE270_Final_Project/
+
 Open [index.html](./index.html) in a browser, or serve this folder with any static web server, for example `python3 -m http.server 8765` and then open `http://localhost:8765/index.html`. Choose a construction sector, then use the Planning screen to adjust activity durations, relationships, and the workweek before starting an attempt. You can also change durations, relationships, lags, planned starts, and the workweek while the clock runs; each edit costs a $250 change fee and applies at the next workday. Weakening a hard relationship so its successor starts earlier than the original rule allows causes a subcontractor conflict: the successor is delayed by the working days it started early plus 2, and can no longer be crashed. A normal workday advances every 4 seconds; weekly reviews remain paused until you choose **Continue to next week**. Each of the three projects has two attempts, and the final total uses the better attempt for each project.
 
 ## Weather-event model

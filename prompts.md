@@ -540,3 +540,18 @@
 **Did it work:** Yes. JD reviewed and asked to push.
 
 **Follow-up the same day:** Moved the chats into `chats/jd-wilson/` and copied the property checks into the spec, as the Part 2 instructions require. Added JD's two screenshots to `screenshots/`, plus the audience, screenshots, local run command and draft Andrew Rice and Harrison Coy contributions to `README.md`. The GitHub Pages address is not added because Pages is not turned on.
+
+## 2026-12-07 — Turn on GitHub Pages and keep the Pause button
+
+**Who:** JD Wilson
+
+**What they asked:** Turn on GitHub Pages, record that all four `qa.html` checks passed, keep the weekend price as is, and keep the Pause button.
+
+**What changed:**
+- `spec.md`: described the manual Pause button under Simulation clock, so the spec matches the game, and recorded the `qa.html` results.
+- `validation.md`: recorded the hand check and closed the Pause item.
+- Added `.nojekyll` so GitHub Pages serves the files as they are, turned on Pages from `main`, and added the address to `README.md`. No application code changed.
+
+**Validation:** JD reported all four `qa.html` checks passed. Cases 1 and 2 still matched.
+
+**Did it work:** Yes.

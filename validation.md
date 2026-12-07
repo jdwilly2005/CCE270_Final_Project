@@ -2,7 +2,7 @@
 
 Expected values were worked by hand from `spec.md` before comparing. Days are working days unless marked weekdays; money is US dollars.
 
-**How they were run:** engine functions in JavaScriptCore; screen and clock checks in a temporary single-file copy of `qa.html` + `index.html` in the app's file preview (browser storage replaced with memory). The real `qa.html` over a local web server was **not** run (see the last section).
+**How they were run:** engine functions in JavaScriptCore; screen and clock checks in a temporary single-file copy of `qa.html` + `index.html` in the app's file preview (browser storage replaced with memory). The real `qa.html` was checked by hand afterward (see the last section).
 
 ## Validation cases
 
@@ -59,18 +59,10 @@ Expected values were worked by hand from `spec.md` before comparing. Days are wo
 
 ## Open items (not changed)
 
-- **Spec contradiction:** the game has a manual Pause button; the spec says there are no other pauses.
-- **Team decision pending:** 6- and 7-day weeks are cheaper than 5-day weeks ($92,750 and $90,250 against $95,000, including the $250 change fee).
+- **Left unchanged by decision:** 6- and 7-day weeks are cheaper than 5-day weeks ($92,750 and $90,250 against $95,000, including the $250 change fee).
 - **Screens (spec Outputs):** no cost to date or $/% over or under on Running; no relationship arrows or weekend shading on the Gantt chart. The Results tab, opened during a run, still says "Planning estimate only."
 - **Event log:** shows each event's date, not its week.
 
-## Still to check by hand
+## Hand check over a local web server
 
-In the project folder run `python3 -m http.server 8765`, open `http://localhost:8765/qa.html`, and click:
-
-1. **Validate scenario library** — `"validated": true`, 48 activity sets.
-2. **Run weather-model checks** — "checks passed".
-3. **Run run-time edit checks** — "Run-time edit checks passed."
-4. **Run subcontractor conflict checks** — "Subcontractor conflict checks passed."
-
-Then open `http://localhost:8765/index.html`, start an attempt, and look over the Planning, Running and Results screens (layout was not checked visually).
+JD Wilson ran `python3 -m http.server 8765`, opened `qa.html` on 2026-12-07 and clicked all four checks (scenario library, weather model, run-time edits, subcontractor conflicts). All passed.

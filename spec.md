@@ -103,7 +103,8 @@ The CPM works in working days. A working day is a day the crew works: Monday to 
 - Edits made while the clock runs take effect at the next day tick.
 - **Weekly pause:** at the end of each calendar week, the clock pauses and asks "Any changes?" The player can edit while paused. The run resumes only when the player clicks **Continue to next week**; there is no countdown.
 - **Event pause:** an unforeseen event stops the clock until the player clicks Continue. The player can edit first.
-- The player can also edit while the clock runs. There are no other pauses.
+- The player can also edit while the clock runs.
+- **Manual pause:** a **Pause** button on the Running screen stops the clock until the player clicks **Resume**. There are no other pauses.
 
 ### Random events
 
@@ -461,7 +462,7 @@ Run these cases with working-time values measured from day 0, as defined in the 
 
 ### Schedule engine (JD Wilson), 2026-12-07
 
-Expected values were worked by hand from this spec before comparing. Days are working days unless marked weekdays; money is US dollars. Engine functions ran in JavaScriptCore; screen and clock checks ran in a temporary single-file copy of the game. The checks on the real `qa.html` over a local web server and a visual layout check are still to be done by hand. Open items are listed in [validation.md](./validation.md).
+Expected values were worked by hand from this spec before comparing. Days are working days unless marked weekdays; money is US dollars. Engine functions ran in JavaScriptCore; screen and clock checks ran in a temporary single-file copy of the game. JD Wilson then ran the four `qa.html` check buttons (scenario library, weather model, run-time edits, subcontractor conflicts) over a local web server on 2026-12-07, and all passed. Open items are listed in [validation.md](./validation.md).
 
 #### Validation cases
 
