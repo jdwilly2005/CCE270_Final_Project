@@ -56,16 +56,8 @@ Keep gameplay behavior, source limitations, and validation expectations synchron
 
 ### Andrew Rice: events, scoring and scenario data
 
-*Drafted from the commit history and prompt log; Andrew to confirm.*
-
-- Wrote the spec's random events, scoring, scenarios and outputs sections, and the validation plan.
-- Defined the scenario library: four sectors, 16 project concepts and 48 activity sets.
-- Built the first working app in stages: page layout, fixtures, CPM, costs and scoring, run clock and game flow.
-- Built the NOAA weather-event model, the separate `qa.html` test page and this README.
+Assigned area: random events, scoring and the scenario data (4 sectors, 16 project concepts and 48 activity sets). Andrew wrote those parts of the spec and the validation plan, defined the scenario library, built the NOAA weather-event model and the `qa.html` test page, and also built the first working version of the app.
 
 ### Harrison Coy: screens and How to Play
 
-*Drafted from the commit history and prompt log; Harrison to confirm.*
-
-- Wrote the spec's users, screens and out-of-scope sections.
-- Drafted the How to Play instructions.
+Assigned area: the screens, Gantt chart drawing, look and feel, and How to Play text. Harrison wrote the spec's users, screens and out-of-scope sections and drafted the How to Play instructions.

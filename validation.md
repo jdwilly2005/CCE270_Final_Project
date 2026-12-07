@@ -60,7 +60,7 @@ Expected values were worked by hand from `spec.md` before comparing. Days are wo
 ## Open items (not changed)
 
 - **Left unchanged by decision:** 6- and 7-day weeks are cheaper than 5-day weeks ($92,750 and $90,250 against $95,000, including the $250 change fee).
-- **Screens (spec Outputs):** no cost to date or $/% over or under on Running; no relationship arrows or weekend shading on the Gantt chart. The Results tab, opened during a run, still says "Planning estimate only."
+- **Results tab:** opened during a run, it still says "Planning estimate only."
 - **Event log:** shows each event's date, not its week.
 
 ## Hand check over a local web server

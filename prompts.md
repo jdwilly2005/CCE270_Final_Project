@@ -555,3 +555,18 @@
 **Validation:** JD reported all four `qa.html` checks passed. Cases 1 and 2 still matched.
 
 **Did it work:** Yes.
+
+## 2026-12-07 — Fill teammate contributions and trim screen requirements
+
+**Who:** JD Wilson
+
+**What they asked:** Fill in Andrew Rice's and Harrison Coy's contribution paragraphs from their assignments in the spec, and remove from the spec the screen items the team decided were not necessary.
+
+**What changed:**
+- `README.md`: replaced the unconfirmed drafts with one paragraph each, giving the assigned area from the spec's Team workflow and the work shown in the commit history and prompt log.
+- `spec.md`: removed relationship arrows, weekend shading, cost to date and the $/% over-or-under readout from Outputs, and recorded the decision.
+- `validation.md`: closed that open item. No application code changed.
+
+**Validation:** Cases 1 and 2 still matched.
+
+**Did it work:** Yes.

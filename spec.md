@@ -296,11 +296,11 @@ The fixture's location anchor and event-target flags do not make the fixture's g
 
 ## Outputs
 
-- Gantt chart: one bar per activity, with critical activities in red **and** marked with a "CP" label and a bold outline, so they're readable without color. Also: float shown as a thin line after non-critical bars with its length in working days, relationship arrows, a "today" line during the run, weekend days shaded, and the contract date marked.
+- Gantt chart: one bar per activity, with critical activities in red **and** marked with a "CP" label and a bold outline, so they're readable without color. Also: float shown as a thin line after non-critical bars with its length in working days, a "today" line during the run, and the contract date marked.
 - Current work week (5, 6, or 7 days) and weekend days worked so far.
 - Selected U.S. project location.
 - Project finish: forecast and actual (working day and calendar date) vs. the contract date, with days early or late.
-- Cost: cost to date and forecast total cost ($) vs. the contract budget, with $ and % over or under.
+- Cost: forecast total cost ($) during planning and the run, and total cost ($) vs. the contract budget on Results.
 - Cost breakdown: base, crashing, lengthening refunds, change fees, overtime, events, general conditions, liquidated damages ($, whole dollars).
 - Event log: each event with its week, what it hit, and its time (working days) and cost ($) impact.
 - Scores: schedule points, budget points, attempt score, best project score, and final score (out of 600).
@@ -392,6 +392,10 @@ The agent reviewed the spec on 2026-12-02 (no code written). The whole team deci
 On 2026-12-02, Andrew Rice requested a randomized U.S. location per scenario (shared by both attempts), location-sensitive event rates, and zero or more events with no weekly or per-attempt cap. This supersedes the single-roll and no-valid-target wording in suggestions 5 and 6, and the fixed Judgement Day probability in suggestion 7.
 
 On 2026-12-07, Andrew Rice approved an illustrative four-city NOAA weather frame, source-backed monthly weather-proxy rates, and disabling event types without supportable occurrence and consequence data. The four locations are uniformly sampled but are not nationally representative. A qualifying NOAA weather day delays one in-progress critical outdoor activity by one working day; this remains an explicitly disclosed proxy, not an observed construction shutdown. The earlier 80% gameplay target, material/rework/hazard/catastrophic event models, and player-facing test controls are no longer active. Controlled weather injection and fast-mode validation are isolated on `qa.html`.
+
+### Subsequent screen-scope update
+
+On 2026-12-07, the team decided that relationship arrows, weekend shading on the Gantt chart, cost to date, and the $ and % over-or-under readout are not necessary. They were removed from Outputs.
 
 ### Subsequent sector and scenario-library update
 
