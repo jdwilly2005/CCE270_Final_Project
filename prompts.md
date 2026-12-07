@@ -423,3 +423,15 @@
 **Validation:** Case 1 matched (finish working day 9; A to D critical; E float 7 working days). Case 2 matched ($22,600 total cost, 30 schedule points, 0 budget points). Case 3: with seed 270, residential, attempts 1 and 2 of the first project matched and a replay of the seed matched; projects 2 and 3 were drawn the same but not played. The SS example gave A LF 10 and float 0. The scenario-library validator passed all 48 sets and the QA weather-rate check passed. Through `qa.html`, remaining durations below the limit were refused and the limit value was accepted for in-progress work. The apply-time check was tested by calling the function directly with JavaScriptCore.
 
 **Did it work:** Yes.
+
+## 2026-12-07 — Show the refused-edit message during a run
+
+**Who:** JD Wilson
+
+**What they asked:** Fix the refused-edit message so players can see it.
+
+**What changed:** `index.html`: a refused run-time duration edit now shows "Not changed" with the allowed range in working days under that activity's input. It stays through clock ticks until a valid edit is queued, another edit is refused, or a new attempt starts. Before, the screen refresh overwrote the message immediately.
+
+**Validation:** Through `qa.html`, the message appeared on refusal, was still shown after a clock tick with the updated range, and cleared after a valid edit. Spec case 1 (finish working day 9; E float 7 working days), case 2 ($22,600; 30 schedule points; 0 budget points) and case 3 (seed 270, first project, both attempts and a replay) matched, and the scenario-library validator passed all 48 sets.
+
+**Did it work:** Yes.

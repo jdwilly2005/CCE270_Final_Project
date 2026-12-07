@@ -716,6 +716,7 @@
     .event-log-list { display: grid; gap: 8px; list-style: none; margin: 0; padding: 0; }
     .event-log-list li { border-left: 2px solid #8da99a; color: var(--muted); font-size: 11px; padding-left: 9px; }
     .running-edit-note { color: var(--muted); font-size: 10px; }
+    .running-edit-refused { display: block; margin-top: 4px; font-size: 11px; font-weight: 700; }
 
     .pulse-dot { background: #6b9b7d; border-radius: 50%; height: 8px; width: 8px; }
     .run-samples { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; margin-top: 16px; }
@@ -2534,6 +2535,13 @@
             note.textContent = "Queued";
             changeCell.append(note);
           }
+          // Kept in runState so the message survives the re-render on every clock tick.
+          if (runState.refusedEditId === activity.id) {
+            const refusal = document.createElement("span");
+            refusal.className = "running-edit-refused";
+            refusal.textContent = `Not changed. Enter a whole number from ${limits.minimum} to ${limits.maximum} working days.`;
+            changeCell.append(refusal);
+          }
         }
         row.append(changeCell);
         body.append(row);
@@ -2631,10 +2639,11 @@
       const elapsed = actual ? Math.max(0, runState.clockDay - actual.ES) : 0;
       const { minimum, maximum } = getRunDurationLimits(activity, status, elapsed);
       if (!Number.isInteger(value) || value < minimum || value > maximum) {
-        getRequiredElement("run-state-detail").textContent = `Duration must be between ${minimum} and ${maximum} working days.`;
+        runState.refusedEditId = activity.id;
         renderRunUI();
         return;
       }
+      runState.refusedEditId = null;
       runState.pendingEdits.push({ activityId: activity.id, value, status });
       getRequiredElement("run-state-detail").textContent = `${activity.id} duration edit queued for the next workday.`;
       renderRunUI();
@@ -2990,6 +2999,7 @@
         weekPausePending: false,
         actuals: {},
         pendingEdits: [],
+        refusedEditId: null,
         pendingEvents: [],
         weatherDatesHandled: [],
         eventLog: [],
