@@ -450,3 +450,15 @@ Yes, do both
 **Summary:** Built this log from JD's chats and commit history, and updated the team rules to require a log per member.
 
 **Files changed:** prompt-logs/jd-wilson.md, AGENTS.md, spec.md
+
+## 2026-12-07 12:20
+
+**Prompt (verbatim):**
+
+~~~~text
+Yes, make it
+~~~~
+
+**Summary:** Made the submission Word file with the repository and GitHub Pages addresses, saved outside the repo. Both addresses loaded. Cases 1 and 2 still matched.
+
+**Files changed:** prompt-logs/jd-wilson.md (the Word file is not in the repo)
