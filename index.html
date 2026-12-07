@@ -746,7 +746,7 @@
       </span>
     </a>
     <div class="top-actions">
-      <span class="mockup-pill"><span class="mockup-dot" aria-hidden="true"></span>Static mockup · no calculations</span>
+      <span class="mockup-pill"><span class="mockup-dot" aria-hidden="true"></span>CPM active · game logic preview</span>
       <button class="button button-quiet button-small" type="button" data-go="how-to">How to play <span aria-hidden="true">↗</span></button>
     </div>
   </header>
@@ -910,7 +910,7 @@
         <div class="schedule-main">
           <section class="card panel" aria-labelledby="gantt-title">
             <div class="panel-heading">
-              <div><h2 id="gantt-title">Schedule overview</h2><p class="small muted" style="margin: 0">Working-day scale · illustrative bars</p></div>
+              <div><h2 id="gantt-title">Schedule overview</h2><p class="small muted" style="margin: 0">Calculated working-day schedule</p></div>
               <div class="chart-legend" aria-label="Chart legend">
                 <span class="legend-item"><span class="legend-swatch critical"></span>Critical · CP</span>
                 <span class="legend-item"><span class="legend-swatch"></span>Other activity</span>
@@ -923,7 +923,7 @@
                 <div id="planning-chart-rows" aria-live="polite"></div>
               </div>
             </div>
-            <p class="chart-caption">Bar positions, float, and critical-path marks are pre-authored baseline preview data. No CPM calculations run in this step.</p>
+            <p class="chart-caption">Bars, total float, critical-path marks, and planned starts are calculated from activity durations and relationships.</p>
           </section>
 
           <section class="card table-panel" aria-labelledby="activity-table-title">
@@ -940,7 +940,7 @@
                 <tbody id="planning-activities-body" aria-live="polite"></tbody>
               </table>
             </div>
-            <p class="chart-caption" id="fixture-status" role="status" aria-live="polite" style="margin: 0 18px 16px">SFH-01 is a static, pre-authored fixture preview. Dates and floats are display data, not calculated results.</p>
+            <p class="chart-caption" id="fixture-status" role="status" aria-live="polite" style="margin: 0 18px 16px">Activity dates, total float, and critical paths are calculated from the selected fixture.</p>
           </section>
         </div>
 
@@ -1001,7 +1001,7 @@
         <div class="schedule-main">
           <section class="card panel">
             <div class="panel-heading">
-              <div><h2>Live schedule</h2><p class="small muted" style="margin: 0">Same layout as Planning · static illustration</p></div>
+              <div><h2>Live schedule</h2><p class="small muted" style="margin: 0">Calculated baseline schedule · run state remains static</p></div>
               <div class="chart-legend"><span class="legend-item"><span class="legend-swatch critical"></span>Critical · CP</span><span class="legend-item"><span class="legend-swatch"></span>Other activity</span></div>
             </div>
             <div class="chart-scroll">
@@ -1010,7 +1010,7 @@
                 <div id="running-chart-rows" aria-live="polite"></div>
               </div>
             </div>
-            <p class="chart-caption">Static bars and today line are visual placeholders. No clock, recalculation, or event processing is active.</p>
+            <p class="chart-caption">The baseline schedule is calculated; the today line and run clock remain static. Events are not active.</p>
             <div class="table-wrap" style="margin-top: 14px">
               <table>
                 <thead><tr><th>ID</th><th>Activity</th><th>Status</th><th>Remaining</th><th>Change</th></tr></thead>
@@ -1254,11 +1254,105 @@
       row.append(cell);
     }
 
-    function renderChartRows(containerId, activities, isRunning) {
+    function calculateCPM(activities, relationships) {
+      if (!Array.isArray(activities) || !Array.isArray(relationships)) {
+        throw new TypeError("Activities and relationships must be arrays");
+      }
+
+      const byId = new Map();
+      activities.forEach((activity) => {
+        if (!activity || typeof activity.id !== "string" || byId.has(activity.id)) {
+          throw new Error("Activities must have unique string IDs");
+        }
+        if (!Number.isInteger(activity.duration) || activity.duration <= 0) {
+          throw new Error(`Activity ${activity.id} must have a positive whole-day duration`);
+        }
+        const plannedStart = activity.plannedStart === undefined ? 0 : activity.plannedStart;
+        if (!Number.isInteger(plannedStart) || plannedStart < 0) {
+          throw new Error(`Activity ${activity.id} planned start must be a non-negative whole day`);
+        }
+        byId.set(activity.id, { ...activity, plannedStart });
+      });
+
+      const incoming = new Map(activities.map((activity) => [activity.id, []]));
+      const outgoing = new Map(activities.map((activity) => [activity.id, []]));
+      relationships.forEach((relationship) => {
+        if (!relationship || !byId.has(relationship.predecessor) || !byId.has(relationship.successor)) {
+          throw new Error("Every relationship must reference known predecessor and successor activities");
+        }
+        if (!["FS", "SS", "FF"].includes(relationship.type)) {
+          throw new Error(`Unsupported relationship type: ${relationship.type}`);
+        }
+        if (!Number.isInteger(relationship.lag) || relationship.lag < 0) {
+          throw new Error("Relationship lag must be a non-negative whole day");
+        }
+        incoming.get(relationship.successor).push(relationship);
+        outgoing.get(relationship.predecessor).push(relationship);
+      });
+
+      const indegree = new Map(activities.map((activity) => [activity.id, incoming.get(activity.id).length]));
+      const ready = activities.filter((activity) => indegree.get(activity.id) === 0).map((activity) => activity.id);
+      const order = [];
+      while (ready.length) {
+        const id = ready.shift();
+        order.push(id);
+        outgoing.get(id).forEach((relationship) => {
+          const nextIndegree = indegree.get(relationship.successor) - 1;
+          indegree.set(relationship.successor, nextIndegree);
+          if (nextIndegree === 0) ready.push(relationship.successor);
+        });
+      }
+      if (order.length !== activities.length) {
+        throw new Error("Activity relationships contain a cycle");
+      }
+
+      const dates = new Map();
+      order.forEach((id) => {
+        const activity = byId.get(id);
+        const start = Math.max(activity.plannedStart, ...incoming.get(id).map((relationship) => {
+          const predecessor = dates.get(relationship.predecessor);
+          if (relationship.type === "FS") return predecessor.EF + relationship.lag;
+          if (relationship.type === "SS") return predecessor.ES + relationship.lag;
+          return predecessor.EF + relationship.lag - activity.duration;
+        }));
+        dates.set(id, { ES: start, EF: start + activity.duration });
+      });
+
+      const projectFinish = Math.max(0, ...Array.from(dates.values(), (activity) => activity.EF));
+      const latest = new Map();
+      order.slice().reverse().forEach((id) => {
+        const activity = byId.get(id);
+        const successors = outgoing.get(id);
+        const LF = successors.length
+          ? Math.min(...successors.map((relationship) => {
+            const successor = latest.get(relationship.successor);
+            if (relationship.type === "FS") return successor.LS - relationship.lag;
+            if (relationship.type === "SS") return successor.LS - relationship.lag + activity.duration;
+            return successor.LF - relationship.lag;
+          }))
+          : projectFinish;
+        latest.set(id, { LF, LS: LF - activity.duration });
+      });
+
+      return {
+        projectFinish,
+        activities: activities.map((activity) => {
+          const { ES, EF } = dates.get(activity.id);
+          const { LS, LF } = latest.get(activity.id);
+          const totalFloat = LS - ES;
+          return { ...activity, ES, EF, LS, LF, totalFloat, critical: totalFloat === 0 };
+        })
+      };
+    }
+
+    window.calculateCPM = calculateCPM;
+
+    function renderChartRows(containerId, activities, schedule, isRunning) {
       const container = getRequiredElement(containerId);
       container.replaceChildren();
 
       activities.forEach((activity, index) => {
+        const result = schedule.get(activity.id);
         const row = document.createElement("div");
         row.className = "chart-row";
 
@@ -1271,34 +1365,37 @@
 
         const track = document.createElement("div");
         track.className = "chart-track";
+        const startPercent = result.ES / 40 * 100;
+        const durationPercent = activity.duration / 40 * 100;
+        const floatPercent = result.totalFloat / 40 * 100;
         const bar = document.createElement("span");
-        bar.className = activity.criticalPreview ? "bar critical" : "bar";
-        bar.style.setProperty("--start", `${activity.preview.start}%`);
-        bar.style.setProperty("--length", `${activity.preview.width}%`);
+        bar.className = result.critical ? "bar critical" : "bar";
+        bar.style.setProperty("--start", `${startPercent}%`);
+        bar.style.setProperty("--length", `${durationPercent}%`);
         bar.textContent = `${activity.duration}d`;
         track.append(bar);
 
-        if (activity.criticalPreview) {
+        if (result.critical) {
           const criticalMark = document.createElement("span");
           criticalMark.className = "cp-mark";
-          criticalMark.style.setProperty("--start", `${activity.preview.start}%`);
-          criticalMark.style.setProperty("--length", `${activity.preview.width}%`);
+          criticalMark.style.setProperty("--start", `${startPercent}%`);
+          criticalMark.style.setProperty("--length", `${durationPercent}%`);
           criticalMark.textContent = "CP";
           track.append(criticalMark);
         } else {
           const floatLine = document.createElement("span");
           floatLine.className = "bar-float";
-          floatLine.style.setProperty("--start", `${activity.preview.start}%`);
-          floatLine.style.setProperty("--length", `${activity.preview.width}%`);
-          floatLine.style.setProperty("--float", `${activity.preview.floatWidth}%`);
-          floatLine.title = `${activity.preview.floatDays} working days of illustrative float`;
+          floatLine.style.setProperty("--start", `${startPercent}%`);
+          floatLine.style.setProperty("--length", `${durationPercent}%`);
+          floatLine.style.setProperty("--float", `${floatPercent}%`);
+          floatLine.title = `${result.totalFloat} working days of total float`;
 
           const floatValue = document.createElement("span");
           floatValue.className = "float-value";
-          floatValue.style.setProperty("--start", `${activity.preview.start}%`);
-          floatValue.style.setProperty("--length", `${activity.preview.width}%`);
-          floatValue.style.setProperty("--float", `${activity.preview.floatWidth}%`);
-          floatValue.textContent = `${activity.preview.floatDays}d`;
+          floatValue.style.setProperty("--start", `${startPercent}%`);
+          floatValue.style.setProperty("--length", `${durationPercent}%`);
+          floatValue.style.setProperty("--float", `${floatPercent}%`);
+          floatValue.textContent = `${result.totalFloat}d`;
           track.append(floatLine, floatValue);
         }
 
@@ -1329,19 +1426,20 @@
       });
     }
 
-    function renderActivityRows(containerId, activities, relationships) {
+    function renderActivityRows(containerId, activities, relationships, schedule) {
       const body = getRequiredElement(containerId);
       body.replaceChildren();
 
       activities.forEach((activity) => {
         const row = document.createElement("tr");
         const relationship = relationships.find((item) => item.successor === activity.id);
+        const result = schedule.get(activity.id);
         addCell(row, activity.id);
         addCell(row, activity.name);
         addCell(row, `${activity.duration} / ${activity.minimumDuration} days`, "static-field wide");
         addCell(row, relationship ? `${relationship.predecessor} · ${relationship.type} · ${relationship.strength}` : "—");
         addCell(row, relationship ? `${relationship.lag} days` : "—", relationship ? "static-field" : "");
-        addCell(row, activity.preview.startLabel, "static-field wide");
+        addCell(row, `Day ${result.ES + 1}`, "static-field wide");
         addCell(row, `$${activity.baseCost.toLocaleString("en-US")}`);
         addCell(row, `$${activity.crashCostPerDay.toLocaleString("en-US")} / day`);
         addCell(row, activity.outdoor ? "Yes" : "No");
@@ -1360,6 +1458,8 @@
       });
       const relationships = [...residentialSingleFamily.commonRelationships, ...set.additionalRelationships];
       const project = residentialSingleFamily.project;
+      const calculation = calculateCPM(activities, relationships);
+      const schedule = new Map(calculation.activities.map((activity) => [activity.id, activity]));
 
       getRequiredElement("planning-set-id").textContent = set.id;
       getRequiredElement("planning-project-description").textContent = project.description;
@@ -1370,19 +1470,19 @@
       getRequiredElement("fixture-contract-date").textContent = project.contractDate;
       getRequiredElement("fixture-contract-duration").textContent = project.contractDuration;
       getRequiredElement("fixture-budget").textContent = project.budget;
-      getRequiredElement("fixture-baseline-finish").textContent = project.baselineFinish;
+      getRequiredElement("fixture-baseline-finish").textContent = `Working day ${calculation.projectFinish}`;
       getRequiredElement("fixture-baseline-finish").nextElementSibling.textContent = project.baselineFinishDate;
-      getRequiredElement("fixture-critical-count").textContent = project.criticalActivityCount;
+      getRequiredElement("fixture-critical-count").textContent = `${calculation.activities.filter((activity) => activity.critical).length} activities`;
       getRequiredElement("fixture-general-conditions").textContent = project.generalConditions;
       getRequiredElement("fixture-overtime").textContent = project.overtimePremium;
       getRequiredElement("fixture-liquidated-damages").textContent = project.liquidatedDamages;
-      getRequiredElement("fixture-status").textContent = `${set.id} — ${set.name}: ${activities.length} fixed activities and ${relationships.length} fixed relationships. Baseline positions are presentation data; no CPM calculations run.`;
+      getRequiredElement("fixture-status").textContent = `${set.id} — ${set.name}: calculated finish is working day ${calculation.projectFinish}; ${calculation.activities.filter((activity) => activity.critical).length} activities have zero total float.`;
       getRequiredElement("running-set-id").textContent = set.id;
       getRequiredElement("running-project-description").textContent = `${project.name} · ${project.location}`;
 
-      renderChartRows("planning-chart-rows", activities, false);
-      renderChartRows("running-chart-rows", activities, true);
-      renderActivityRows("planning-activities-body", activities, relationships);
+      renderChartRows("planning-chart-rows", activities, schedule, false);
+      renderChartRows("running-chart-rows", activities, schedule, true);
+      renderActivityRows("planning-activities-body", activities, relationships, schedule);
     }
 
     const activitySetSelect = getRequiredElement("activity-set-select");

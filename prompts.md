@@ -230,3 +230,19 @@
 **Validation:** Browser-tested each variant: 12 distinct activities, 11 relationships, 8 critical-path labels, and the correct variant-specific activity IDs. Checked the embedded fixture graphs for cycles and verified their static baseline display data, day-35 finish, and baseline costs. `git diff --check` passed.
 
 **Did it work:** Yes. Step 1 is committed and pushed; Step 2 is built and ready for review without a commit.
+
+## 2026-12-06 — Commit Step 2 and build Step 3
+
+**Who:** Andrew Rice
+
+**What they asked:** Commit the approved Step 2 fixtures, then build Step 3's CPM schedule and provide the same review checklist as before. Do not commit Step 3.
+
+**What changed:**
+- Committed and pushed Step 2 as `Bind first scenario fixtures to mockup` (`4f09ef6`).
+- Added a reusable `calculateCPM` function with forward/backward passes for FS, SS, and FF relationships; validation for invalid durations, planned starts, lags, relationship types, and unknown activities; and cycle detection. Exposed it on `window` for console validation.
+- Replaced the Planning and Running Gantt's authored preview positions with calculated start, duration, total float, and critical-path marks. The planning table and baseline summary now display calculated starts, finish, and critical count.
+- Left cost, scoring, events, and the run clock inactive. Step 3 changes are intentionally uncommitted.
+
+**Validation:** The spec's mixed-relationship CPM case matched every expected ES, EF, LS, LF, and float value, including finish at working day 9 and four critical activities. Each residential fixture rendered 12 activities and calculated a working-day-35 finish with 8 critical activities. Also checked a later planned start, cycle rejection, invalid-duration rejection, and `git diff --check`. Cost, scoring, and seeded-event cases are not implemented in this stage.
+
+**Did it work:** Yes. Step 2 is committed and pushed; Step 3 is calculated, browser-tested, and ready for review without a commit.
