@@ -99,9 +99,9 @@ The CPM works in working days. A working day is a day the crew works: Monday to 
 
 ### Simulation clock
 
-- The clock moves one whole day at a time. Each working day takes 2 real seconds (proposed), so 8 weeks take about 80 seconds plus pauses. Weekend days that aren't worked are skipped instantly.
+- The clock moves one whole day at a time. Each working day takes 3 real seconds (proposed), so 8 five-day workweeks take about 120 seconds plus player-controlled pauses. Weekend days that aren't worked are skipped instantly.
 - Edits made while the clock runs take effect at the next day tick.
-- **Weekly pause:** at the end of each calendar week, the clock pauses and a 15-second countdown asks "Any changes?" The player can edit during the countdown. The run resumes automatically at 0, or right away if the player clicks Resume.
+- **Weekly pause:** at the end of each calendar week, the clock pauses and asks "Any changes?" The player can edit while paused. The run resumes only when the player clicks **Continue to next week**; there is no countdown.
 - **Event pause:** an unforeseen event stops the clock until the player clicks Continue. The player can edit first.
 - The player can also edit while the clock runs. There are no other pauses.
 
@@ -307,7 +307,7 @@ Look: simple and clean, more polished than ThatPMGame. That means flat modern co
 2. **How to Play:** short explanation of the goal, FS/SS/FF, lag, float, crashing, the events, and scoring.
 3. **Planning (before the run):** selected sector, project concept, activity-set variant, selected U.S. project location, contract date, and budget on top. Gantt chart in the middle. Below it an activity table with editable duration, relationship, lag, and planned start, plus Add and Remove relationship controls and a work-week selector (5, 6, or 7 days). A cost panel shows the fees that clicking Start will charge for net changes. **Reset** and **Start** buttons.
 4. **Running:** the same layout with a day counter and a moving today line. Edits are still allowed; each shows its cost and takes effect at the next day tick. The table layout stays fixed while the clock runs so rows don't jump. Two pop-ups:
-   - Weekly pop-up: "Week N done. Any changes?" with a 15-second countdown and a Resume button
+   - Weekly pop-up: "Week N done. Any changes?" with a **Continue to next week** button and no countdown
    - Event pop-up: what happened and its impact, with a Continue button
 5. **Results (after each attempt):** finish vs. contract, cost vs. budget with the breakdown, points, and the event log. Buttons: **Try Again** (if attempt 2 is left) or **Next Project** (to play the next drawn combination).
 6. **Final Score:** the three selected project scores and the total out of 600, plus Play Again.
@@ -374,6 +374,7 @@ The agent reviewed the spec on 2026-12-02 (no code written). The whole team deci
 | 15 | Red-only critical bars are hard for color-blind players. | **Accept.** CP label and bold outline on critical bars; float shown in working days. |
 | 16 | Editing while the clock runs could make rows jump. | **Accept.** The table layout stays fixed while running. |
 | 17 | Rounding was defined only for budget points. | **Accept.** Whole dollars and whole points everywhere. |
+| 18 | Players need more time to review weekly progress, and auto-resume can interrupt that review. | **Change.** Normal workdays take 3 seconds (about 15 seconds per five-day week). Weekly reviews remain paused until the player clicks **Continue to next week**, including in fast-test mode. |
 
 ### Subsequent event-design update
 

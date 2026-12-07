@@ -1122,9 +1122,8 @@
       <section class="pause-dialog">
         <p class="eyebrow">Weekly review</p>
         <h2 id="weekly-pause-title">Week complete</h2>
-        <p class="small muted" id="weekly-pause-detail">Review progress before the clock resumes.</p>
-        <p class="tag tag-gold" id="weekly-countdown">Resuming in 15 seconds</p>
-        <button class="button button-primary" type="button" id="weekly-resume">Resume now</button>
+        <p class="small muted" id="weekly-pause-detail">Review progress and continue when you are ready.</p>
+        <button class="button button-primary" type="button" id="weekly-continue">Continue to next week</button>
       </section>
     </div>
 
@@ -1986,7 +1985,7 @@
         detail.textContent = `${queuedMessage}Resume when you are ready.`;
       } else if (runState.status === "weekly-paused") {
         heading.textContent = "Weekly review";
-        detail.textContent = `${queuedMessage}The clock resumes when the countdown ends or you choose Resume.`;
+        detail.textContent = `${queuedMessage}The clock stays paused until you choose Continue to next week.`;
       } else if (runState.status === "event-paused") {
         heading.textContent = "Event pause";
         detail.textContent = `${queuedMessage}Review the event impact, then continue the attempt.`;
@@ -2086,39 +2085,24 @@
     function clearRunTimers() {
       if (!runState) return;
       if (runState.tickTimer) clearTimeout(runState.tickTimer);
-      if (runState.countdownTimer) clearInterval(runState.countdownTimer);
       runState.tickTimer = null;
-      runState.countdownTimer = null;
     }
 
-    function scheduleRunTick(delay = fastTestMode ? 100 : 2000) {
+    function scheduleRunTick(delay = fastTestMode ? 100 : 3000) {
       if (!runState || runState.status !== "running") return;
       runState.tickTimer = setTimeout(advanceRunDay, delay);
     }
 
     function pauseForWeek(weekNumber) {
       runState.status = "weekly-paused";
-      runState.countdownRemaining = fastTestMode ? 750 : 15000;
       getRequiredElement("weekly-pause-title").textContent = `Week ${weekNumber} complete`;
-      getRequiredElement("weekly-pause-detail").textContent = `Workday ${runState.clockDay} is complete. Any changes?`;
+      getRequiredElement("weekly-pause-detail").textContent =
+        `Workday ${runState.clockDay} is complete. Review the week, then continue when you are ready.`;
       getRequiredElement("weekly-pause-modal").hidden = false;
-      const updateCountdown = () => {
-        const seconds = Math.ceil(runState.countdownRemaining / 1000);
-        getRequiredElement("weekly-countdown").textContent = `Resuming in ${seconds} ${seconds === 1 ? "second" : "seconds"}`;
-      };
-      updateCountdown();
-      runState.countdownTimer = setInterval(() => {
-        runState.countdownRemaining -= fastTestMode ? 50 : 1000;
-        if (runState.countdownRemaining <= 0) {
-          resumeAfterWeeklyPause();
-        } else {
-          updateCountdown();
-        }
-      }, fastTestMode ? 50 : 1000);
       renderRunUI();
     }
 
-    function resumeAfterWeeklyPause() {
+    function continueAfterWeeklyPause() {
       if (!runState || runState.status !== "weekly-paused") return;
       clearRunTimers();
       getRequiredElement("weekly-pause-modal").hidden = true;
@@ -2382,7 +2366,7 @@
       renderRunUI();
       updateProjectLabels();
       showScreen("running");
-      scheduleRunTick(fastTestMode ? 1000 : 2000);
+      scheduleRunTick(fastTestMode ? 1000 : 3000);
     }
 
     function startNextProject() {
@@ -2806,7 +2790,7 @@
       }
     });
 
-    getRequiredElement("weekly-resume").addEventListener("click", resumeAfterWeeklyPause);
+    getRequiredElement("weekly-continue").addEventListener("click", continueAfterWeeklyPause);
     getRequiredElement("event-continue").addEventListener("click", () => {
       if (!runState || runState.status !== "event-paused") return;
       getRequiredElement("event-pause-modal").hidden = true;

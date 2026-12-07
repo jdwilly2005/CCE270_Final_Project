@@ -278,3 +278,18 @@
 **Validation:** Re-ran the spec's mixed-relationship CPM case and cost/scoring case 2; all three fixture baselines still finish on working day 35 with 8 critical activities and $95,000 estimated cost. Browser-tested the normal 2-second workday tick; weekly and event pauses with edits; next-tick fees and remaining-duration changes; all controlled event effects, no-target behavior, catastrophic 0-point result and attempt-2 suppression; deterministic ordering and same scenario seed across retries; all six attempts and final score; and `git diff --check`. No browser page errors or VS Code problems were reported.
 
 **Did it work:** Yes. Step 5's run loop and progression work with the currently available fixtures. Random event generation remains intentionally disabled pending calibration, and live relationship/planned-start editing remains a before-Start planning action in this stage.
+
+## 2026-12-07 — Slow weekly pace and require confirmation
+
+**Who:** Andrew Rice
+
+**What they asked:** Recommend an appropriate weekly pace for reviewing activity and events, increase the time per week, and require a player click before advancing to the next week.
+
+**What changed:**
+- Increased normal run speed from 2 to 3 seconds per working day: about 15 seconds of simulation per five-day week and 120 seconds for the baseline 8-week run, before pauses.
+- Removed the weekly countdown and automatic resume. The run now stays paused until **Continue to next week** is clicked; this also applies in fast-test mode.
+- Updated the weekly review UI and [spec.md](./spec.md) to document the new pacing and click-to-continue behavior.
+
+**Validation:** Confirmed the normal run remains on workday 0 after 2 seconds and advances to workday 1 after about 3.2 seconds. In fast-test mode, the weekly pause remained visible after 1.8 seconds with no countdown and resumed after the button click; no browser page errors were reported. Re-ran the spec CPM case 1 and cost/scoring case 2 ($22,600 total and 40 attempt points). Seeded fixture draws remained identical across replays, and event streams remain empty while rates are uncalibrated.
+
+**Did it work:** Yes. The normal pace is longer but keeps the baseline active run near 2 minutes, and weekly progression is entirely player-controlled.
