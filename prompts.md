@@ -214,3 +214,19 @@
 **Validation:** Browser-tested all six screen tabs and the Home → Planning → Running → Results → Final Score navigation. Confirmed the planning table displays 12 rows, the running preview has a static today line, and the page has no horizontal overflow at laptop and desktop widths. HTML structure checks passed, and `git diff --check` passed.
 
 **Did it work:** Yes. The static layout is built and ready for review; no application calculations are active.
+
+## 2026-12-06 — Commit Step 1 and build Step 2
+
+**Who:** Andrew Rice
+
+**What they asked:** Commit the approved Step 1 mockup, build Step 2, provide a review checklist, and do not commit Step 2.
+
+**What changed:**
+- Committed and pushed Step 1 as `Build static scheduling game mockup`.
+- Added the first concept's catalog, shared project values, and all three activity-set fixtures to `index.html`.
+- Added a variant selector that updates the Planning and Running previews from the selected static fixture. Schedule, cost, score, event, and clock calculations remain unimplemented.
+- Step 2 changes are intentionally left uncommitted.
+
+**Validation:** Browser-tested each variant: 12 distinct activities, 11 relationships, 8 critical-path labels, and the correct variant-specific activity IDs. Checked the embedded fixture graphs for cycles and verified their static baseline display data, day-35 finish, and baseline costs. `git diff --check` passed.
+
+**Did it work:** Yes. Step 1 is committed and pushed; Step 2 is built and ready for review without a commit.
