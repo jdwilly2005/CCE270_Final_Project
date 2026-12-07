@@ -154,3 +154,17 @@
 **Validation:** Checked the revised wording against the scoring and float definitions in `spec.md`. Application validation cases cannot run because no game implementation exists yet; `git diff --check` will be run for this log-only change.
 
 **Did it work:** The complete revised draft is presented for Harrison's review. No code, commit, or push was made.
+
+## 2026-12-06 — Pull recent repository changes
+
+**Who:** Andrew Rice
+
+**What they asked:** Pull all recent changes since the last work session.
+
+**What changed:**
+- Fast-forwarded `main` from `ab840ea` to `bff6427` (`Draft How to Play instructions`); the incoming change was in `prompts.md`.
+- Added this prompt-log entry. No application files were present or changed.
+
+**Validation:** `git diff --check` passed. The application validation cases in `spec.md` could not run because this checkout has no `index.html`.
+
+**Did it work:** Yes. The working branch includes the latest `origin/main` changes.
