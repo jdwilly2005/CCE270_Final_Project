@@ -99,7 +99,7 @@ The CPM works in working days. A working day is a day the crew works: Monday to 
 
 ### Simulation clock
 
-- The clock moves one whole day at a time. Each working day takes 3 real seconds (proposed), so 8 five-day workweeks take about 120 seconds plus player-controlled pauses. Weekend days that aren't worked are skipped instantly.
+- The clock moves one whole day at a time. Each working day takes 5 real seconds (proposed), so 8 five-day workweeks take about 200 seconds plus player-controlled pauses. Weekend days that aren't worked are skipped instantly.
 - Edits made while the clock runs take effect at the next day tick.
 - **Weekly pause:** at the end of each calendar week, the clock pauses and asks "Any changes?" The player can edit while paused. The run resumes only when the player clicks **Continue to next week**; there is no countdown.
 - **Event pause:** an unforeseen event stops the clock until the player clicks Continue. The player can edit first.
@@ -375,6 +375,7 @@ The agent reviewed the spec on 2026-12-02 (no code written). The whole team deci
 | 16 | Editing while the clock runs could make rows jump. | **Accept.** The table layout stays fixed while running. |
 | 17 | Rounding was defined only for budget points. | **Accept.** Whole dollars and whole points everywhere. |
 | 18 | Players need more time to review weekly progress, and auto-resume can interrupt that review. | **Change.** Normal workdays take 3 seconds (about 15 seconds per five-day week). Weekly reviews remain paused until the player clicks **Continue to next week**, including in fast-test mode. |
+| 19 | A 3-second workday still doesn't give players enough time to react to project changes. | **Change.** Normal workdays take 5 seconds (about 25 seconds per five-day week); weekly reviews still wait for the player's **Continue to next week** click. Fast-test mode remains fast. |
 
 ### Subsequent event-design update
 

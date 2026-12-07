@@ -293,3 +293,17 @@
 **Validation:** Confirmed the normal run remains on workday 0 after 2 seconds and advances to workday 1 after about 3.2 seconds. In fast-test mode, the weekly pause remained visible after 1.8 seconds with no countdown and resumed after the button click; no browser page errors were reported. Re-ran the spec CPM case 1 and cost/scoring case 2 ($22,600 total and 40 attempt points). Seeded fixture draws remained identical across replays, and event streams remain empty while rates are uncalibrated.
 
 **Did it work:** Yes. The normal pace is longer but keeps the baseline active run near 2 minutes, and weekly progression is entirely player-controlled.
+
+## 2026-12-07 — Set workday pace to five seconds
+
+**Who:** Andrew Rice
+
+**What they asked:** Use a 5-second working day so players have more time to react to project changes, and leave the changes for review before committing.
+
+**What changed:**
+- Set normal run ticks to 5 seconds per working day; fast-test mode remains unchanged.
+- Updated [spec.md](./spec.md) to estimate about 25 seconds per five-day week and 200 seconds (3 minutes 20 seconds) of active time for the baseline eight-week run.
+
+**Validation:** In normal mode, the clock remained on workday 0 after 3.5 seconds and advanced to workday 1 after about 5.3 seconds. In fast-test mode, the week-one pause appeared without a countdown, stayed paused for 1.2 seconds, and continued on button click. No browser errors occurred. Re-ran the spec CPM case 1 and cost/scoring case 2; outputs matched ($22,600 total cost and 40 attempt points). Changes are left uncommitted for review.
+
+**Did it work:** Yes. Normal runs now use the requested slower pace; fast-test runs and manual weekly confirmation remain available.

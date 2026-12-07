@@ -2088,7 +2088,7 @@
       runState.tickTimer = null;
     }
 
-    function scheduleRunTick(delay = fastTestMode ? 100 : 3000) {
+    function scheduleRunTick(delay = fastTestMode ? 100 : 5000) {
       if (!runState || runState.status !== "running") return;
       runState.tickTimer = setTimeout(advanceRunDay, delay);
     }
@@ -2366,7 +2366,7 @@
       renderRunUI();
       updateProjectLabels();
       showScreen("running");
-      scheduleRunTick(fastTestMode ? 1000 : 3000);
+      scheduleRunTick(fastTestMode ? 1000 : 5000);
     }
 
     function startNextProject() {
