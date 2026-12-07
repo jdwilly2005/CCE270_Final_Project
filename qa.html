@@ -263,6 +263,24 @@
           .find((item) => item.predecessor === predecessor && item.successor === successor);
 
         byId("start-game").click();
+        // Planning screen: a planned start can move back down to what logic allows, but no further.
+        const planInputs = () => Array.from(page.querySelectorAll('#planning-activities-body [data-plan-field="plannedStart"]'));
+        const movable = planInputs().find((input) => Number(input.max) - Number(input.min) >= 2);
+        if (movable) {
+          const { activityId } = movable.dataset;
+          const planInput = () => planInputs().find((input) => input.dataset.activityId === activityId);
+          const low = Number(movable.min);
+          const high = Number(movable.max);
+          change(planInput(), high);
+          change(planInput(), low + 1);
+          check("Planning: planned start moves earlier", planInput().value === String(low + 1) && Number(planInput().min) === low);
+          change(planInput(), low - 1);
+          check("Planning: planned start before logic is refused",
+            planInput().value === String(low + 1) && byId("plan-message").textContent.includes("Planned start must be"));
+          byId("reset-plan").click();
+        } else {
+          check("Planning: found an activity with float", false);
+        }
         byId("start-plan").click();
         const { activities, relationships } = state().plan;
         const chain = api.calculateCPM(activities, relationships).activities

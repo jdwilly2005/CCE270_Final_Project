@@ -3653,10 +3653,11 @@
         });
         row.append(relationshipCell);
 
+        const startWindow = getPlannedStartWindow(currentPlan, activity.id);
         appendInputCell(row, createEditInput({
           value: activity.plannedStartDay ?? "",
-          min: result.ES + 1,
-          max: result.LS + 1,
+          min: startWindow.earliest,
+          max: startWindow.latest,
           placeholder: `Day ${result.ES + 1}`,
           label: `${activity.id} planned start day`,
           dataset: { planField: "plannedStart", activityId: activity.id }
@@ -3761,9 +3762,9 @@
           applyPlanEdit(`${activity.id} duration`, () => { activity.duration = value; });
         } else {
           const value = target.value === "" ? null : Number(target.value);
-          const result = currentSchedule.get(activity.id);
-          if (value !== null && (!Number.isInteger(value) || value < result.ES + 1 || value > result.LS + 1)) {
-            getRequiredElement("plan-message").textContent = `Planned start must be between working day ${result.ES + 1} and ${result.LS + 1}.`;
+          const { earliest, latest } = getPlannedStartWindow(currentPlan, activity.id);
+          if (value !== null && (!Number.isInteger(value) || value < earliest || value > latest)) {
+            getRequiredElement("plan-message").textContent = `Planned start must be between working day ${earliest} and ${latest}.`;
             renderPlanning();
             return;
           }

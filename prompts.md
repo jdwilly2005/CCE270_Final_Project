@@ -453,3 +453,15 @@
 **Validation:** The 20 run-time edit checks passed. Hand-checked example: 5-day weeks through working day 7 (Tue, Mar 9, 2027), then 6-day weeks, finishes working day 35 on Sat, Apr 10 with 5 Saturdays worked ($2,500 overtime) and 30 weekdays ($30,000 general conditions); total $92,750, 186 points. Case 1 matched (finish working day 9; E float 7 working days), case 2 matched ($22,600; 30 attempt points), case 3 matched (seed 270, residential, all three projects, both attempts, and a replay). All 48 scenario sets and the weather-model check passed. With no edits, seed 270 runs in all four sectors matched the previous commit.
 
 **Did it work:** Yes.
+
+## 2026-12-07 — Let planned starts move earlier on the Planning screen
+
+**Who:** JD Wilson
+
+**What they asked:** Fix the Planning screen so planned starts can move earlier.
+
+**What changed:** `index.html`: the Planning screen's planned-start limits now ignore the activity's own planned start, so it can move back to the earliest working day logic allows. It uses the same `getPlannedStartWindow` as the running screen. `qa.html`: added two checks for this.
+
+**Validation:** All 22 checks in `qa.html` passed. Case 1 (finish working day 9; E float 7 working days), case 2 ($22,600; 30 schedule points; 0 budget points), case 3 (seed 270, all three projects, both attempts and a replay) matched, and all 48 scenario sets passed.
+
+**Did it work:** Yes.
