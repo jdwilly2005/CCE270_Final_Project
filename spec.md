@@ -302,7 +302,7 @@ The fixture's location anchor and event-target flags do not make the fixture's g
 - Project finish: forecast and actual (working day and calendar date) vs. the contract date, with days early or late.
 - Cost: forecast total cost ($) during planning and the run, and total cost ($) vs. the contract budget on Results.
 - Cost breakdown: base, crashing, lengthening refunds, change fees, overtime, events, general conditions, liquidated damages ($, whole dollars).
-- Event log: each event with its week, what it hit, and its time (working days) and cost ($) impact.
+- Event log: each event with its date, what it hit, and its time (working days) and cost ($) impact.
 - Scores: schedule points, budget points, attempt score, best project score, and final score (out of 600).
 
 ## Screens

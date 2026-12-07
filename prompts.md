@@ -570,3 +570,15 @@
 **Validation:** Cases 1 and 2 still matched.
 
 **Did it work:** Yes.
+
+## 2026-12-07 — Match the event log wording to the game
+
+**Who:** JD Wilson
+
+**What they asked:** Change the spec to say the event log shows each event's date.
+
+**What changed:** `spec.md` Outputs now says date instead of week; removed the matching open item from `validation.md`. No application code changed.
+
+**Validation:** Cases 1 and 2 still matched.
+
+**Did it work:** Yes.
