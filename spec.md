@@ -210,6 +210,84 @@ These existing lists are starter content for three project concepts, not final a
    14. Restore disturbed areas with topsoil and landscaping
    15. Complete final inspection and correct punch-list items
 
+### Completed first concept: Residential — New single-family home
+
+This is the first complete, pre-code concept fixture. Its catalog and all three activity sets are explicit and fixed; runtime does not sample arbitrary activity combinations. The recorded content-authoring seed is `20261206`; the committed IDs and memberships below are authoritative.
+
+**Project data shared by all three sets:**
+
+- **Name:** New single-family home
+- **Description:** Build a detached, wood-framed single-family residence with typical site preparation, foundation, dry-in, mechanical/electrical/plumbing rough-in, finishes, and final inspection.
+- **Fixture-validation location:** Phoenix, Maricopa County, Arizona. This is the location anchor for validating these content fixtures, not a completed location-sampling frame or an event-rate claim. Gameplay location sampling remains subject to the location-frame and weighting work in Random events.
+- **Contract start:** Monday, March 1, 2027
+- **Contract duration/date:** 40 weekdays; Friday, April 23, 2027 is the 40th working date when the start date is working day 1.
+- **Baseline work week:** 5 days (Monday–Friday)
+- **Contract budget:** $100,000
+- **General conditions:** $1,000 per weekday
+- **Overtime premium:** $500 per weekend day worked (fixture value)
+- **Liquidated damages:** $1,000 per weekday late (fixture value)
+- **Change fee:** $250 per edit, as proposed in Cost rules
+- **Baseline finish:** working day 35, Friday, April 16, 2027
+- **Baseline budget check:** Each set has $60,000 in activity base costs plus 35 × $1,000 general conditions = $95,000, exactly 95% of the $100,000 budget. No crash, change, overtime, event, or late costs are included.
+- **Crash-balance check:** Each critical activity costs $2,000 per day shortened. A one-day reduction saves $1,000 in general conditions, so the net cost is $1,000, or 1% of the contract budget.
+
+**Candidate activity catalog:** The three sets each contain the eight common activities C01–C08 and a different group of four optional activities. The catalog therefore has 20 activities; each complete set has 12.
+
+| ID | Activity | Normal / minimum duration (working days) | Base cost | Crash cost per day shortened | Outdoor |
+|---|---|---:|---:|---:|---|
+| C01 | Mobilize and establish temporary facilities | 3 / 2 | $1,000 | $2,000 | Yes |
+| C02 | Clear, grub, and rough-grade the building pad | 4 / 3 | $5,000 | $2,000 | Yes |
+| C03 | Excavate for utilities and install underground services | 4 / 3 | $8,000 | $2,000 | Yes |
+| C04 | Form, reinforce, and inspect footings | 5 / 4 | $10,000 | $2,000 | Yes |
+| C05 | Place footings, build foundation walls, and backfill | 5 / 4 | $7,000 | $2,000 | Yes |
+| C06 | Frame the house and dry in the roof | 6 / 5 | $18,000 | $2,000 | Yes |
+| C07 | Complete MEP rough-ins, insulation, and inspections | 5 / 4 | $5,000 | $2,000 | No |
+| C08 | Install interior finishes and fixtures; complete final inspection | 3 / 2 | $2,000 | $2,000 | No |
+| X01 | Install erosion and sediment controls | 2 / 1 | $1,000 | $500 | Yes |
+| X02 | Construct the temporary site entrance | 2 / 1 | $1,000 | $500 | Yes |
+| X03 | Set up temporary power and water service | 3 / 2 | $1,000 | $500 | Yes |
+| X04 | Prepare the driveway and entry apron | 2 / 1 | $1,000 | $500 | Yes |
+| X05 | Apply the post-foundation termite treatment | 2 / 1 | $1,000 | $500 | Yes |
+| X06 | Construct a detached patio slab | 4 / 3 | $1,000 | $500 | Yes |
+| X07 | Seal exterior wall penetrations | 1 / 1 | $1,000 | $0 | Yes |
+| X08 | Install exterior door weatherstripping | 1 / 1 | $1,000 | $0 | Yes |
+| X09 | Set the mailbox pad and address marker | 2 / 1 | $1,000 | $500 | Yes |
+| X10 | Install gutters and downspouts | 2 / 1 | $1,000 | $500 | Yes |
+| X11 | Construct the HVAC condenser pad | 2 / 1 | $1,000 | $500 | Yes |
+| X12 | Install the boundary fence gate | 2 / 1 | $1,000 | $500 | Yes |
+
+**Common critical-path relationships:** All are hard FS relationships with zero lag:
+
+| Predecessor | Successor | Type | Lag | Hard/soft |
+|---|---|---|---:|---|
+| C01 | C02 | FS | 0 | Hard |
+| C02 | C03 | FS | 0 | Hard |
+| C03 | C04 | FS | 0 | Hard |
+| C04 | C05 | FS | 0 | Hard |
+| C05 | C06 | FS | 0 | Hard |
+| C06 | C07 | FS | 0 | Hard |
+| C07 | C08 | FS | 0 | Hard |
+
+Each set adds the following zero-lag FS relationship for each of its four X activities. These edges have no successors on the X activity, so they do not extend the C01–C08 chain:
+
+| Set ID | Additional predecessor → successor relationships (type FS, lag 0) |
+|---|---|
+| SFH-01 | C01 → X01 (Hard); C01 → X02 (Soft); C01 → X03 (Soft); C02 → X04 (Soft) |
+| SFH-02 | C04 → X05 (Hard); C05 → X06 (Hard); C07 → X07 (Hard); C07 → X08 (Soft) |
+| SFH-03 | C02 → X09 (Soft); C06 → X10 (Hard); C03 → X11 (Soft); C01 → X12 (Soft) |
+
+**The three validated activity sets:**
+
+| Set ID | Included activities |
+|---|---|
+| SFH-01 — Site setup and access | C01–C08, X01–X04 |
+| SFH-02 — Foundation and exterior details | C01–C08, X05–X08 |
+| SFH-03 — Site completion and exterior work | C01–C08, X09–X12 |
+
+**Fixture validation:** In every set, the common chain durations are 3 + 4 + 4 + 5 + 5 + 6 + 5 + 3 = 35 working days. The longest additional activity finishes by working day 33, so each set finishes on day 35 with exactly the eight C activities critical. Each set has 12 distinct activities, a 40-weekday contract, and an acyclic graph. Every single-day crash of a critical activity reduces the project finish by one working day and has a net cost of 1% of the contract budget after the saved general conditions. The three sets have equal base cost and are distinct by activity membership and relationship graph.
+
+The fixture's location anchor and event-target flags do not resolve the global location sampling frame or the uncalibrated material-delay, rework, and catastrophic-event rates. Those remain governed by the Random events section; no probability is inferred from this fixture.
+
 ## Outputs
 
 - Gantt chart: one bar per activity, with critical activities in red **and** marked with a "CP" label and a bold outline, so they're readable without color. Also: float shown as a thin line after non-critical bars with its length in working days, relationship arrows, a "today" line during the run, weekend days shaded, and the contract date marked.

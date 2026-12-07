@@ -183,3 +183,19 @@
 **Validation:** `git diff --check` passed for this log-only change. Application cases were not run because no app implementation exists.
 
 **Did it work:** Yes. The staged plan is presented for review.
+
+## 2026-12-06 — Define the first complete scenario concept
+
+**Who:** Andrew Rice
+
+**What they asked:** Resolve the spec's requirement to fully define the first project concept, including all three activity sets, before writing application code.
+
+**What changed:**
+- Added the Residential — New single-family home concept to `spec.md`, with a 20-activity catalog and three distinct 12-activity fixtures.
+- Defined shared project dates, location anchor, budget, cost assumptions, activity durations and costs, and each set's relationship graph.
+- Documented that the fixture location is not a completed global location-sampling frame and did not invent probabilities for uncalibrated event types.
+- No application code was written.
+
+**Validation:** All three fixtures were checked for acyclic graphs, 12 activities, working-day-35 finish, exactly eight critical activities, equal baseline cost at 95% of budget, and a 1% net cost for crashing one critical day. Spec validation cases 1 (CPM) and 2 (cost/scoring) matched their expected outputs. Case 3 cannot run without an app implementation. `git diff --check` will be run for this change.
+
+**Did it work:** Yes. The first concept and its three activity sets are documented and pass the hand-checkable schedule and cost requirements.
