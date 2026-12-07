@@ -126,3 +126,31 @@
 - Updated the scenario, input, screen, platform, design-review, and validation-plan requirements. Retained the existing activity lists as starter content, not completed variant data.
 
 **Did it work:** The spec now defines sector selection, repeat behavior, seeded draws, and validation constraints for all 48 combinations. The detailed catalogs and activity-set variants still need to be authored and validated.
+
+## 2026-12-06 — Draft How to Play content
+
+**Who:** Harrison Coy
+
+**What they asked:** Draft short, player-friendly How to Play instructions covering the objective, CPM relationships, lag, critical path and float, crashing costs, random events, and scoring. Use only established rules, identify owner confirmations, and do not write code or change `index.html`.
+
+**What changed:**
+- Prepared a sectioned How to Play draft in the response for review, based on the latest `spec.md`.
+- Added this prompt-log entry. No other project files were changed.
+
+**Validation:** Reviewed the draft against the current spec. Application validation cases cannot be run because no game implementation exists yet; `git diff --check` passed for this log-only change.
+
+**Did it work:** The draft is presented for Harrison's approval. No code, commit, or push was made.
+
+## 2026-12-06 — Revise How to Play draft
+
+**Who:** Harrison Coy
+
+**What they asked:** Make the schedule and budget scoring explanations explicit, refine the total-float definition, keep owner confirmations outside player-facing instructions, and present a complete revised draft without changing `spec.md` or writing application code.
+
+**What changed:**
+- Revised the How to Play draft in the response to state the scoring formulas and float explanation requested, while keeping owner-confirmation items separate.
+- Added this prompt-log entry only; no scoring or event rules in `spec.md` were changed.
+
+**Validation:** Checked the revised wording against the scoring and float definitions in `spec.md`. Application validation cases cannot run because no game implementation exists yet; `git diff --check` will be run for this log-only change.
+
+**Did it work:** The complete revised draft is presented for Harrison's review. No code, commit, or push was made.
