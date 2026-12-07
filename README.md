@@ -52,7 +52,7 @@ Keep gameplay behavior, source limitations, and validation expectations synchron
 - Set up the shared repository and team rules, and wrote the schedule-engine parts of the spec (CPM, cost rules, subcontractor conflicts, clock).
 - Ran the design review and recorded the team's decisions.
 - Directed AI-agent work on the engine, building on the first working version Andrew Rice built: fixed total-float and crash-limit errors, added relationship, lag, planned-start and work-week edits during a run, added subcontractor conflicts, and stopped delay days from earning refunds.
-- Validated the engine. Results are in [validation.md](./validation.md); agent chats are in [chats/jd-wilson/](./chats/jd-wilson/).
+- Validated the engine. Results are in [validation.md](./validation.md); the prompt log is in [prompt-logs/jd-wilson.md](./prompt-logs/jd-wilson.md) and agent chats are in [chats/jd-wilson/](./chats/jd-wilson/).
 
 ### Andrew Rice: events, scoring and scenario data
 

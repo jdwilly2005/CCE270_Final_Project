@@ -331,7 +331,8 @@ Look: simple and clean, more polished than ThatPMGame. That means flat modern co
   - `spec.md`: this spec
   - `README.md`: what it is, how to play, screenshots, link, contributions, sources
   - `AGENTS.md` / `CLAUDE.md`: team rules for every teammate's AI agent
-  - `prompts.md`: prompt log
+  - `prompt-logs/`: one prompt log per team member
+  - `prompts.md`: the earlier shared log
   - `chats/`: each teammate's exported agent chats
   - `screenshots/`: images used in the README
 
