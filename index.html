@@ -1,0 +1,1169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f6f2">
+  <title>Fieldwork — Construction Scheduling</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #1d2926;
+      --muted: #687571;
+      --line: #e2e8e3;
+      --paper: #ffffff;
+      --canvas: #f5f6f2;
+      --green: #245c4b;
+      --green-dark: #19493b;
+      --green-soft: #eaf3ed;
+      --blue: #6386a0;
+      --blue-soft: #edf2f6;
+      --red: #b93d35;
+      --red-soft: #fff1ef;
+      --gold: #a8732c;
+      --gold-soft: #fbf3e5;
+      --shadow: 0 12px 32px rgba(30, 48, 40, 0.06);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      background: var(--canvas);
+      color: var(--ink);
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    button { font: inherit; }
+
+    button:focus-visible, a:focus-visible {
+      outline: 3px solid #85b8a2;
+      outline-offset: 3px;
+    }
+
+    .topbar {
+      align-items: center;
+      background: rgba(255, 255, 255, 0.94);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      gap: 24px;
+      justify-content: space-between;
+      min-height: 72px;
+      padding: 0 clamp(20px, 5vw, 72px);
+    }
+
+    .brand {
+      align-items: center;
+      color: var(--ink);
+      display: inline-flex;
+      gap: 11px;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      align-items: center;
+      background: var(--green);
+      border-radius: 12px;
+      color: white;
+      display: inline-flex;
+      font-size: 18px;
+      font-weight: 750;
+      height: 38px;
+      justify-content: center;
+      letter-spacing: -1px;
+      width: 38px;
+    }
+
+    .brand-name {
+      display: block;
+      font-size: 16px;
+      font-weight: 760;
+      letter-spacing: -0.035em;
+      line-height: 1.1;
+    }
+
+    .brand-subtitle {
+      color: var(--muted);
+      display: block;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.13em;
+      margin-top: 4px;
+    }
+
+    .top-actions, .top-note, .button-row, .inline-meta {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .mockup-pill, .eyebrow-pill, .status-pill, .tag {
+      align-items: center;
+      border-radius: 999px;
+      display: inline-flex;
+      font-size: 12px;
+      font-weight: 700;
+      gap: 7px;
+      line-height: 1.2;
+      padding: 7px 11px;
+    }
+
+    .mockup-pill { background: #f0f3ef; color: #53625c; }
+    .mockup-dot { background: #8d9d94; border-radius: 50%; height: 7px; width: 7px; }
+
+    .screen-nav {
+      background: var(--paper);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      gap: 5px;
+      overflow-x: auto;
+      padding: 0 clamp(16px, 5vw, 72px);
+      scrollbar-width: thin;
+    }
+
+    .nav-tab {
+      background: transparent;
+      border: 0;
+      border-bottom: 2px solid transparent;
+      color: #697670;
+      cursor: pointer;
+      flex: 0 0 auto;
+      font-size: 13px;
+      font-weight: 650;
+      padding: 15px 13px 13px;
+    }
+
+    .nav-tab:hover { color: var(--green); }
+    .nav-tab[aria-selected="true"] { border-bottom-color: var(--green); color: var(--green-dark); }
+
+    main {
+      margin: 0 auto;
+      max-width: 1440px;
+      min-height: calc(100vh - 122px);
+      padding: 36px clamp(18px, 5vw, 72px) 72px;
+    }
+
+    .screen[hidden] { display: none; }
+    .screen { animation: appear 180ms ease-out; }
+    @keyframes appear {
+      from { opacity: 0.65; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .eyebrow {
+      color: var(--green);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.13em;
+      margin: 0 0 10px;
+      text-transform: uppercase;
+    }
+
+    h1, h2, h3, p { margin-top: 0; }
+    h1 {
+      font-size: clamp(32px, 5vw, 54px);
+      letter-spacing: -0.055em;
+      line-height: 1.06;
+      margin-bottom: 17px;
+      max-width: 700px;
+    }
+
+    h2 {
+      font-size: clamp(24px, 3vw, 32px);
+      letter-spacing: -0.04em;
+      line-height: 1.15;
+      margin-bottom: 9px;
+    }
+
+    h3 {
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .lead {
+      color: #5f6c67;
+      font-size: 17px;
+      line-height: 1.65;
+      margin-bottom: 25px;
+      max-width: 620px;
+    }
+
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .micro { font-size: 11px; }
+
+    .button {
+      align-items: center;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      font-size: 13px;
+      font-weight: 730;
+      gap: 9px;
+      justify-content: center;
+      min-height: 42px;
+      padding: 10px 16px;
+      text-decoration: none;
+      transition: background 120ms ease, transform 120ms ease;
+    }
+
+    .button:hover { transform: translateY(-1px); }
+    .button-primary { background: var(--green); color: white; }
+    .button-primary:hover { background: var(--green-dark); }
+    .button-secondary { background: white; border-color: var(--line); color: var(--ink); }
+    .button-secondary:hover { background: #f9fbf8; }
+    .button-quiet { background: transparent; color: var(--green); }
+    .button-small { min-height: 34px; padding: 7px 11px; font-size: 12px; }
+    .button[disabled] { cursor: not-allowed; opacity: 0.56; transform: none; }
+
+    .card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .hero {
+      align-items: center;
+      background:
+        radial-gradient(circle at 87% 14%, rgba(166, 199, 177, 0.22), transparent 28%),
+        linear-gradient(120deg, #fff 20%, #f5f8f3 100%);
+      border: 1px solid #e6ebe5;
+      border-radius: 22px;
+      display: grid;
+      gap: 34px;
+      grid-template-columns: minmax(0, 1.5fr) minmax(250px, 0.8fr);
+      margin-bottom: 31px;
+      overflow: hidden;
+      padding: clamp(26px, 5vw, 54px);
+    }
+
+    .hero-art {
+      background: #e7efe8;
+      border: 1px solid #d5e2d7;
+      border-radius: 18px;
+      min-height: 230px;
+      overflow: hidden;
+      padding: 20px;
+      position: relative;
+    }
+
+    .hero-art::before, .hero-art::after {
+      border: 1px solid rgba(47, 93, 73, 0.18);
+      border-radius: 50%;
+      content: "";
+      height: 210px;
+      position: absolute;
+      right: -56px;
+      top: -87px;
+      width: 210px;
+    }
+
+    .hero-art::after { height: 280px; right: -96px; top: -114px; width: 280px; }
+
+    .mini-schedule {
+      background: rgba(255,255,255,.91);
+      border: 1px solid rgba(255,255,255,.9);
+      border-radius: 13px;
+      box-shadow: 0 10px 22px rgba(34, 69, 50, 0.09);
+      left: 18px;
+      padding: 15px;
+      position: absolute;
+      right: 18px;
+      top: 28px;
+    }
+
+    .mini-schedule-head {
+      align-items: center;
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .mini-bars { display: grid; gap: 10px; }
+    .mini-bar-row { align-items: center; display: grid; gap: 10px; grid-template-columns: 72px 1fr; }
+    .mini-label { color: #718079; font-size: 10px; }
+    .mini-track { background: #f0f2ef; border-radius: 99px; height: 9px; overflow: hidden; }
+    .mini-fill { background: #8eaa99; border-radius: inherit; height: 100%; }
+    .mini-fill.critical { background: var(--red); }
+
+    .section-heading {
+      align-items: end;
+      display: flex;
+      gap: 18px;
+      justify-content: space-between;
+      margin: 32px 0 15px;
+    }
+
+    .section-heading h2 { font-size: 21px; margin: 0; }
+
+    .sector-grid {
+      display: grid;
+      gap: 13px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+
+    .sector-card {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      min-height: 145px;
+      padding: 18px;
+      transition: border-color 120ms ease, transform 120ms ease;
+    }
+
+    .sector-card:hover { border-color: #afc8b7; transform: translateY(-2px); }
+    .sector-icon {
+      align-items: center;
+      background: #eef4ef;
+      border-radius: 10px;
+      color: var(--green);
+      display: inline-flex;
+      font-size: 14px;
+      font-weight: 800;
+      height: 34px;
+      justify-content: center;
+      margin-bottom: 15px;
+      width: 34px;
+    }
+
+    .sector-card h3 { margin-bottom: 6px; }
+    .score-placeholder { color: var(--muted); font-size: 12px; }
+
+    .page-heading {
+      align-items: end;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .page-heading h1 { font-size: clamp(27px, 4vw, 38px); margin-bottom: 5px; }
+    .page-heading .eyebrow { margin-bottom: 7px; }
+    .heading-actions { align-items: center; display: flex; flex-wrap: wrap; gap: 9px; }
+
+    .stat-grid {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-bottom: 16px;
+    }
+
+    .stat-card { min-width: 0; padding: 15px 17px; }
+    .stat-label { color: var(--muted); font-size: 11px; font-weight: 680; margin-bottom: 6px; }
+    .stat-value { font-size: 16px; font-weight: 750; letter-spacing: -0.025em; overflow-wrap: anywhere; }
+    .stat-note { color: var(--muted); font-size: 11px; margin-top: 4px; }
+
+    .tag { background: #f2f4f1; color: #5f6c66; }
+    .tag-green { background: var(--green-soft); color: var(--green-dark); }
+    .tag-red { background: var(--red-soft); color: var(--red); }
+    .tag-gold { background: var(--gold-soft); color: #805a24; }
+
+    .schedule-layout {
+      align-items: start;
+      display: grid;
+      gap: 16px;
+      grid-template-columns: minmax(0, 1fr) 292px;
+    }
+
+    .schedule-main { min-width: 0; }
+    .panel { padding: 19px; }
+
+    .panel-heading {
+      align-items: start;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      justify-content: space-between;
+      margin-bottom: 17px;
+    }
+
+    .panel-heading h2 { font-size: 17px; margin: 0 0 4px; }
+
+    .chart-legend { align-items: center; color: var(--muted); display: flex; flex-wrap: wrap; font-size: 11px; gap: 13px; }
+    .legend-item { align-items: center; display: inline-flex; gap: 6px; }
+    .legend-swatch { background: #8da99a; border-radius: 3px; height: 9px; width: 12px; }
+    .legend-swatch.critical { background: var(--red); }
+    .legend-float { border-top: 2px solid #aeb8b2; width: 13px; }
+
+    .chart-scroll { overflow-x: auto; padding-bottom: 4px; }
+    .chart-inner { min-width: 650px; }
+    .chart-axis, .chart-row {
+      display: grid;
+      grid-template-columns: 185px minmax(380px, 1fr);
+    }
+
+    .chart-axis { border-bottom: 1px solid var(--line); margin-bottom: 5px; }
+    .axis-label {
+      color: #87918c;
+      display: flex;
+      font-size: 10px;
+      justify-content: space-between;
+      padding: 0 2px 8px;
+    }
+
+    .chart-row { align-items: center; min-height: 29px; }
+    .chart-name {
+      color: #4a5751;
+      font-size: 11px;
+      overflow: hidden;
+      padding-right: 10px;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chart-name .activity-id { color: #929b96; display: inline-block; font-size: 10px; margin-right: 5px; }
+    .chart-track {
+      background-image: linear-gradient(to right, transparent calc(100% - 1px), #edf0ed calc(100% - 1px));
+      background-size: 10% 100%;
+      border-left: 1px solid #edf0ed;
+      border-right: 1px solid #edf0ed;
+      height: 21px;
+      position: relative;
+    }
+
+    .bar {
+      align-items: center;
+      background: #8da99a;
+      border-radius: 4px;
+      color: #173c2f;
+      display: flex;
+      font-size: 9px;
+      font-weight: 700;
+      height: 13px;
+      left: var(--start);
+      overflow: visible;
+      padding: 0 4px;
+      position: absolute;
+      top: 4px;
+      white-space: nowrap;
+      width: var(--length);
+    }
+
+    .bar.critical {
+      background: #c6544c;
+      border: 2px solid #812b27;
+      color: white;
+      height: 17px;
+      top: 2px;
+    }
+
+    .bar-float {
+      border-top: 2px solid #aab5ae;
+      height: 0;
+      left: calc(var(--start) + var(--length));
+      position: absolute;
+      top: 10px;
+      width: var(--float);
+    }
+
+    .cp-mark {
+      background: white;
+      border: 1px solid #812b27;
+      border-radius: 3px;
+      color: #812b27;
+      font-size: 8px;
+      font-weight: 850;
+      left: calc(var(--start) + var(--length) + 4px);
+      line-height: 1;
+      padding: 2px 3px;
+      position: absolute;
+      top: 3px;
+    }
+
+    .contract-marker {
+      border-left: 2px dashed #b78a4c;
+      bottom: 0;
+      left: 97%;
+      position: absolute;
+      top: 0;
+    }
+
+    .today-marker {
+      border-left: 2px solid #5685a0;
+      bottom: 0;
+      left: 46%;
+      position: absolute;
+      top: 0;
+      z-index: 2;
+    }
+
+    .marker-label {
+      background: #f7f0e5;
+      border-radius: 4px;
+      color: #85602e;
+      font-size: 9px;
+      left: 97%;
+      padding: 2px 5px;
+      position: absolute;
+      top: -15px;
+      transform: translateX(-100%);
+      white-space: nowrap;
+    }
+
+    .today-marker .marker-label { background: var(--blue-soft); color: #41647c; left: 0; top: -15px; transform: translateX(-50%); }
+
+    .chart-caption {
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 11px;
+      margin: 11px 0 0;
+      padding-top: 10px;
+    }
+
+    .table-panel { margin-top: 15px; overflow: hidden; padding: 0; }
+    .table-top { align-items: center; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; padding: 17px 18px 12px; }
+    .table-top h2 { font-size: 17px; margin: 0; }
+    .table-wrap { overflow-x: auto; }
+    table { border-collapse: collapse; min-width: 690px; text-align: left; width: 100%; }
+    th {
+      background: #f8faf8;
+      color: #78837d;
+      font-size: 10px;
+      font-weight: 750;
+      letter-spacing: 0.04em;
+      padding: 10px 12px;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    td { border-top: 1px solid #edf0ed; color: #36433e; font-size: 11px; padding: 9px 12px; vertical-align: middle; }
+    td:first-child { color: #85918a; font-variant-numeric: tabular-nums; }
+    .static-field {
+      background: white;
+      border: 1px solid #dce3dd;
+      border-radius: 6px;
+      color: #42514a;
+      display: inline-block;
+      min-width: 47px;
+      padding: 4px 7px;
+      text-align: center;
+    }
+
+    .static-field.wide { min-width: 74px; }
+    .side-stack { display: grid; gap: 14px; }
+    .side-panel { padding: 18px; }
+    .side-panel h3 { margin-bottom: 5px; }
+    .side-panel p { margin-bottom: 14px; }
+    .side-divider { border: 0; border-top: 1px solid var(--line); margin: 15px 0; }
+
+    .choice-row { display: flex; gap: 6px; margin: 12px 0; }
+    .choice {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      color: #53615a;
+      flex: 1;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 8px 4px;
+      text-align: center;
+    }
+
+    .choice.selected { background: var(--green-soft); border-color: #b8d0bf; color: var(--green-dark); }
+    .cost-preview { background: #f7f8f6; border-radius: 10px; padding: 12px; }
+    .cost-line { align-items: center; color: #66736c; display: flex; font-size: 11px; justify-content: space-between; }
+    .cost-line + .cost-line { margin-top: 8px; }
+    .cost-total { border-top: 1px solid #e2e7e2; color: var(--ink); font-weight: 750; margin-top: 10px !important; padding-top: 9px; }
+
+    .callout {
+      background: #f1f5f1;
+      border-left: 3px solid #8eaa98;
+      border-radius: 0 9px 9px 0;
+      color: #596860;
+      font-size: 12px;
+      line-height: 1.55;
+      padding: 11px 13px;
+    }
+
+    .callout-warn { background: #fbf5e9; border-left-color: #c79b5a; color: #715729; }
+    .callout-danger { background: var(--red-soft); border-left-color: var(--red); color: #7f3934; }
+
+    .how-grid {
+      display: grid;
+      gap: 14px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin: 24px 0;
+    }
+
+    .lesson-card { padding: 20px; }
+    .lesson-number {
+      align-items: center;
+      background: var(--green-soft);
+      border-radius: 9px;
+      color: var(--green-dark);
+      display: flex;
+      font-size: 12px;
+      font-weight: 800;
+      height: 32px;
+      justify-content: center;
+      margin-bottom: 15px;
+      width: 32px;
+    }
+
+    .lesson-card p { color: #65726c; font-size: 13px; line-height: 1.65; margin-bottom: 0; }
+    .relationship-list { display: grid; gap: 9px; margin-top: 14px; }
+    .relationship-row { align-items: center; background: #f7f9f7; border-radius: 8px; display: grid; gap: 10px; grid-template-columns: 38px 1fr; padding: 9px 10px; }
+    .rel-code { color: var(--green); font-size: 12px; font-weight: 850; }
+    .relationship-row span:last-child { color: #5f6d66; font-size: 11px; }
+
+    .run-status {
+      align-items: center;
+      background: var(--green-soft);
+      border-radius: 11px;
+      color: var(--green-dark);
+      display: flex;
+      gap: 10px;
+      padding: 11px 14px;
+    }
+
+    .pulse-dot { background: #6b9b7d; border-radius: 50%; height: 8px; width: 8px; }
+    .run-samples { display: grid; gap: 14px; grid-template-columns: 1fr 1fr; margin-top: 16px; }
+    .modal-preview { border: 1px solid var(--line); padding: 17px; }
+    .modal-preview h3 { align-items: center; display: flex; gap: 8px; }
+    .modal-icon { align-items: center; background: var(--gold-soft); border-radius: 8px; color: var(--gold); display: inline-flex; font-size: 12px; height: 27px; justify-content: center; width: 27px; }
+    .modal-icon.event { background: var(--blue-soft); color: #52738a; }
+
+    .results-grid { display: grid; gap: 14px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 21px 0; }
+    .result-card { padding: 18px; }
+    .result-card .stat-value { font-size: 21px; }
+    .result-layout { display: grid; gap: 15px; grid-template-columns: minmax(0, 1.3fr) minmax(270px, .7fr); }
+    .breakdown { display: grid; gap: 0; }
+    .breakdown .cost-line { border-bottom: 1px solid #edf0ed; padding: 10px 0; }
+    .breakdown .cost-line:last-child { border-bottom: 0; }
+    .empty-state { align-items: center; background: #fafbf9; border: 1px dashed #d7dfd8; border-radius: 10px; color: var(--muted); display: flex; justify-content: center; min-height: 94px; padding: 16px; text-align: center; }
+
+    .final-score-hero {
+      background: linear-gradient(135deg, #214f40, #2d6d54);
+      border-radius: 20px;
+      color: white;
+      margin: 22px 0;
+      padding: clamp(25px, 5vw, 45px);
+      text-align: center;
+    }
+
+    .final-score-hero .eyebrow { color: #c2ddca; }
+    .final-score {
+      font-size: clamp(48px, 10vw, 78px);
+      font-weight: 780;
+      letter-spacing: -0.065em;
+      line-height: 1.1;
+      margin: 9px 0;
+    }
+
+    .project-score-grid { display: grid; gap: 13px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .project-score { padding: 19px; }
+    .score-track { background: #edf1ed; border-radius: 99px; height: 7px; margin: 15px 0 9px; }
+    .score-fill { background: #91aa98; border-radius: inherit; height: 100%; width: 54%; }
+
+    .footer-note {
+      color: #88938d;
+      font-size: 11px;
+      margin: 22px 0 0;
+      text-align: center;
+    }
+
+    @media (max-width: 1050px) {
+      .hero { grid-template-columns: 1.2fr .8fr; }
+      .schedule-layout { grid-template-columns: 1fr; }
+      .side-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 720px) {
+      .topbar { min-height: 64px; padding-left: 16px; padding-right: 16px; }
+      .mockup-pill { display: none; }
+      main { padding: 24px 16px 52px; }
+      .hero { grid-template-columns: 1fr; padding: 25px; }
+      .hero-art { min-height: 205px; }
+      .sector-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .how-grid { grid-template-columns: 1fr; }
+      .side-stack, .run-samples, .result-layout { grid-template-columns: 1fr; }
+      .results-grid, .project-score-grid { grid-template-columns: 1fr; }
+      .stat-grid { gap: 8px; }
+      .stat-card { padding: 12px; }
+      .stat-value { font-size: 14px; }
+      .screen-nav { padding-left: 9px; padding-right: 9px; }
+      .nav-tab { padding-left: 10px; padding-right: 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; scroll-behavior: auto !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#home" data-go="home" aria-label="Fieldwork home">
+      <span class="brand-mark" aria-hidden="true">F</span>
+      <span>
+        <span class="brand-name">Fieldwork</span>
+        <span class="brand-subtitle">CONSTRUCTION SCHEDULING</span>
+      </span>
+    </a>
+    <div class="top-actions">
+      <span class="mockup-pill"><span class="mockup-dot" aria-hidden="true"></span>Static mockup · no calculations</span>
+      <button class="button button-quiet button-small" type="button" data-go="how-to">How to play <span aria-hidden="true">↗</span></button>
+    </div>
+  </header>
+
+  <nav class="screen-nav" aria-label="Mockup screens" role="tablist">
+    <button class="nav-tab" type="button" role="tab" aria-selected="true" aria-controls="home" tabindex="0" data-screen="home">Home</button>
+    <button class="nav-tab" type="button" role="tab" aria-selected="false" aria-controls="how-to" tabindex="-1" data-screen="how-to">How to Play</button>
+    <button class="nav-tab" type="button" role="tab" aria-selected="false" aria-controls="planning" tabindex="-1" data-screen="planning">Planning</button>
+    <button class="nav-tab" type="button" role="tab" aria-selected="false" aria-controls="running" tabindex="-1" data-screen="running">Running</button>
+    <button class="nav-tab" type="button" role="tab" aria-selected="false" aria-controls="results" tabindex="-1" data-screen="results">Results</button>
+    <button class="nav-tab" type="button" role="tab" aria-selected="false" aria-controls="final-score" tabindex="-1" data-screen="final-score">Final Score</button>
+  </nav>
+
+  <main>
+    <section class="screen" id="home" role="tabpanel" aria-labelledby="home-title">
+      <div class="hero">
+        <div>
+          <p class="eyebrow">Construction scheduling game</p>
+          <h1 id="home-title">Plan the work.<br>Protect the finish.</h1>
+          <p class="lead">Build a practical schedule, respond to surprises, and see how your decisions affect the project finish and budget.</p>
+          <div class="button-row">
+            <button class="button button-primary" type="button" data-go="planning">Play a project <span aria-hidden="true">→</span></button>
+            <button class="button button-secondary" type="button" data-go="how-to">How to play</button>
+          </div>
+        </div>
+        <div class="hero-art" aria-label="Illustrative schedule preview">
+          <div class="mini-schedule">
+            <div class="mini-schedule-head">
+              <strong class="small">A plan takes shape</strong>
+              <span class="tag tag-green">Preview</span>
+            </div>
+            <div class="mini-bars" aria-hidden="true">
+              <div class="mini-bar-row"><span class="mini-label">Foundation</span><div class="mini-track"><div class="mini-fill critical" style="width: 46%"></div></div></div>
+              <div class="mini-bar-row"><span class="mini-label">Structure</span><div class="mini-track"><div class="mini-fill" style="width: 61%; margin-left: 28%"></div></div></div>
+              <div class="mini-bar-row"><span class="mini-label">Finishes</span><div class="mini-track"><div class="mini-fill" style="width: 33%; margin-left: 60%"></div></div></div>
+            </div>
+            <p class="micro muted" style="margin: 13px 0 0">Illustrative only — no schedule is calculated.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Choose a sector</p>
+          <h2>Where will your project take you?</h2>
+        </div>
+        <span class="small muted">Best scores appear here when available</span>
+      </div>
+
+      <div class="sector-grid">
+        <article class="sector-card">
+          <span class="sector-icon" aria-hidden="true">R</span>
+          <h3>Residential</h3>
+          <span class="score-placeholder">Best score · Not played</span>
+        </article>
+        <article class="sector-card">
+          <span class="sector-icon" aria-hidden="true">C</span>
+          <h3>Commercial</h3>
+          <span class="score-placeholder">Best score · Not played</span>
+        </article>
+        <article class="sector-card">
+          <span class="sector-icon" aria-hidden="true">I</span>
+          <h3>Industrial</h3>
+          <span class="score-placeholder">Best score · Not played</span>
+        </article>
+        <article class="sector-card">
+          <span class="sector-icon" aria-hidden="true">H</span>
+          <h3>Heavy civil</h3>
+          <span class="score-placeholder">Best score · Not played</span>
+        </article>
+      </div>
+      <p class="footer-note">Layout preview only. Project selection, scores, and saved progress are not active yet.</p>
+    </section>
+
+    <section class="screen" id="how-to" role="tabpanel" aria-labelledby="how-title" hidden>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">A quick guide</p>
+          <h1 id="how-title">How to play</h1>
+          <p class="muted" style="margin: 0">A good plan balances sequence, time, and cost.</p>
+        </div>
+        <button class="button button-secondary" type="button" data-go="home">Back to home</button>
+      </div>
+
+      <div class="how-grid">
+        <article class="card lesson-card">
+          <span class="lesson-number">01</span>
+          <h3>Build a workable plan</h3>
+          <p>Choose a sector, review the project, and arrange the work so each activity starts when its predecessors allow. You can adjust durations, relationships, and lags before the run.</p>
+        </article>
+        <article class="card lesson-card">
+          <span class="lesson-number">02</span>
+          <h3>Understand the links</h3>
+          <p>Relationships describe how one activity depends on another. A lag adds working days between linked work.</p>
+          <div class="relationship-list">
+            <div class="relationship-row"><span class="rel-code">FS</span><span>Finish-to-Start: the next activity starts after the prior one finishes.</span></div>
+            <div class="relationship-row"><span class="rel-code">SS</span><span>Start-to-Start: the next activity can start after the prior one starts.</span></div>
+            <div class="relationship-row"><span class="rel-code">FF</span><span>Finish-to-Finish: the next activity's finish depends on the prior finish.</span></div>
+          </div>
+        </article>
+        <article class="card lesson-card">
+          <span class="lesson-number">03</span>
+          <h3>Watch the critical path</h3>
+          <p>Critical activities have no total float: delaying one can move the planned project finish. Non-critical activities have some scheduling flexibility.</p>
+        </article>
+        <article class="card lesson-card">
+          <span class="lesson-number">04</span>
+          <h3>Choose when to crash</h3>
+          <p>Crashing shortens an activity by using a faster, more expensive approach. Compare the time saved with the added cost before making a change.</p>
+        </article>
+        <article class="card lesson-card">
+          <span class="lesson-number">05</span>
+          <h3>Adapt as work progresses</h3>
+          <p>Weather, material delays, rework, and regional disruptions may affect the plan. Events pause the run so you can review the impact and decide what to do next.</p>
+          <p class="small muted" style="margin-top: 10px">Event rates are not shown here as fixed national odds.</p>
+        </article>
+        <article class="card lesson-card">
+          <span class="lesson-number">06</span>
+          <h3>Finish on time and on budget</h3>
+          <p>Your attempt combines schedule points and budget points. The better of two attempts counts for each project, and the three project scores make up the final score.</p>
+        </article>
+      </div>
+      <div class="callout">This screen is instructional preview content. Scores, schedule dates, and event outcomes are not calculated in this mockup.</div>
+    </section>
+
+    <section class="screen" id="planning" role="tabpanel" aria-labelledby="planning-title" hidden>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">Project 1 · Activity set SFH-01</p>
+          <h1 id="planning-title">Plan your schedule</h1>
+          <p class="muted" style="margin: 0">Residential · New single-family home</p>
+        </div>
+        <div class="heading-actions">
+          <span class="tag tag-green">Planning</span>
+          <button class="button button-secondary button-small" type="button" disabled>Reset</button>
+          <button class="button button-primary" type="button" data-go="running">Start preview <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <article class="card stat-card"><div class="stat-label">Project location</div><div class="stat-value">Phoenix, Arizona</div><div class="stat-note">Maricopa County</div></article>
+        <article class="card stat-card"><div class="stat-label">Contract start</div><div class="stat-value">Mon, Mar 1, 2027</div><div class="stat-note">Calendar date</div></article>
+        <article class="card stat-card"><div class="stat-label">Contract date</div><div class="stat-value">Fri, Apr 23, 2027</div><div class="stat-note">40th weekday</div></article>
+        <article class="card stat-card"><div class="stat-label">Contract budget</div><div class="stat-value">$100,000</div><div class="stat-note">Baseline fixture value</div></article>
+      </div>
+
+      <div class="schedule-layout">
+        <div class="schedule-main">
+          <section class="card panel" aria-labelledby="gantt-title">
+            <div class="panel-heading">
+              <div><h2 id="gantt-title">Schedule overview</h2><p class="small muted" style="margin: 0">Working-day scale · illustrative bars</p></div>
+              <div class="chart-legend" aria-label="Chart legend">
+                <span class="legend-item"><span class="legend-swatch critical"></span>Critical · CP</span>
+                <span class="legend-item"><span class="legend-swatch"></span>Other activity</span>
+                <span class="legend-item"><span class="legend-float"></span>Float</span>
+              </div>
+            </div>
+            <div class="chart-scroll">
+              <div class="chart-inner">
+                <div class="chart-axis"><span></span><div class="axis-label"><span>Day 1</span><span>Day 10</span><span>Day 20</span><span>Day 30</span><span>Day 40</span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">C01</span>Mobilize &amp; temporary facilities</span><div class="chart-track"><span class="bar critical" style="--start:0%;--length:7.5%">3d</span><span class="cp-mark" style="--start:0%;--length:7.5%">CP</span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">C02</span>Clear, grub &amp; rough-grade</span><div class="chart-track"><span class="bar critical" style="--start:7.5%;--length:10%">4d</span><span class="cp-mark" style="--start:7.5%;--length:10%">CP</span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">C03</span>Utilities &amp; underground services</span><div class="chart-track"><span class="bar critical" style="--start:17.5%;--length:10%">4d</span><span class="cp-mark" style="--start:17.5%;--length:10%">CP</span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">C04</span>Form, reinforce &amp; inspect footings</span><div class="chart-track"><span class="bar critical" style="--start:27.5%;--length:12.5%">5d</span><span class="cp-mark" style="--start:27.5%;--length:12.5%">CP</span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">C05</span>Footings, foundation &amp; backfill</span><div class="chart-track"><span class="bar critical" style="--start:40%;--length:12.5%">5d</span><span class="cp-mark" style="--start:40%;--length:12.5%">CP</span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">C06</span>Frame house &amp; dry in roof</span><div class="chart-track"><span class="bar critical" style="--start:52.5%;--length:15%">6d</span><span class="cp-mark" style="--start:52.5%;--length:15%">CP</span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">C07</span>MEP rough-ins, insulation &amp; inspections</span><div class="chart-track"><span class="bar critical" style="--start:67.5%;--length:12.5%">5d</span><span class="cp-mark" style="--start:67.5%;--length:12.5%">CP</span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">C08</span>Finishes, fixtures &amp; final inspection</span><div class="chart-track"><span class="bar critical" style="--start:80%;--length:7.5%">3d</span><span class="cp-mark" style="--start:80%;--length:7.5%">CP</span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">X01</span>Erosion &amp; sediment controls</span><div class="chart-track"><span class="bar" style="--start:7.5%;--length:5%">2d</span><span class="bar-float" style="--start:12.5%;--length:80%"></span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">X02</span>Temporary site entrance</span><div class="chart-track"><span class="bar" style="--start:7.5%;--length:5%">2d</span><span class="bar-float" style="--start:12.5%;--length:80%"></span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">X03</span>Temporary power &amp; water</span><div class="chart-track"><span class="bar" style="--start:7.5%;--length:7.5%">3d</span><span class="bar-float" style="--start:15%;--length:77.5%"></span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">X04</span>Driveway &amp; entry apron</span><div class="chart-track"><span class="bar" style="--start:17.5%;--length:5%">2d</span><span class="bar-float" style="--start:22.5%;--length:70%"></span><span class="contract-marker"><span class="marker-label">Contract</span></span></div></div>
+              </div>
+            </div>
+            <p class="chart-caption">Static layout sample only. The bars, float, critical path, relationship arrows, and forecast are not calculated in this step.</p>
+          </section>
+
+          <section class="card table-panel" aria-labelledby="activity-table-title">
+            <div class="table-top">
+              <div><h2 id="activity-table-title">Activities</h2><span class="small muted">Activity set SFH-01 · 12 activities</span></div>
+              <div class="button-row">
+                <button class="button button-secondary button-small" type="button" disabled>＋ Add relationship</button>
+                <button class="button button-secondary button-small" type="button" disabled>− Remove</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>ID</th><th>Activity</th><th>Duration</th><th>Relationship</th><th>Lag</th><th>Planned start</th></tr></thead>
+                <tbody>
+                  <tr><td>C01</td><td>Mobilize and establish temporary facilities</td><td><span class="static-field">3 days</span></td><td>—</td><td>—</td><td><span class="static-field wide">Day 1</span></td></tr>
+                  <tr><td>C02</td><td>Clear, grub, and rough-grade the building pad</td><td><span class="static-field">4 days</span></td><td>C01 · FS</td><td><span class="static-field">0 days</span></td><td><span class="static-field wide">Day 4</span></td></tr>
+                  <tr><td>C03</td><td>Excavate for utilities and install underground services</td><td><span class="static-field">4 days</span></td><td>C02 · FS</td><td><span class="static-field">0 days</span></td><td><span class="static-field wide">Day 8</span></td></tr>
+                  <tr><td>C04</td><td>Form, reinforce, and inspect footings</td><td><span class="static-field">5 days</span></td><td>C03 · FS</td><td><span class="static-field">0 days</span></td><td><span class="static-field wide">Day 12</span></td></tr>
+                  <tr><td>C05</td><td>Place footings, build foundation walls, and backfill</td><td><span class="static-field">5 days</span></td><td>C04 · FS</td><td><span class="static-field">0 days</span></td><td><span class="static-field wide">Day 17</span></td></tr>
+                  <tr><td>C06</td><td>Frame the house and dry in the roof</td><td><span class="static-field">6 days</span></td><td>C05 · FS</td><td><span class="static-field">0 days</span></td><td><span class="static-field wide">Day 22</span></td></tr>
+                  <tr><td>C07</td><td>Complete MEP rough-ins, insulation, and inspections</td><td><span class="static-field">5 days</span></td><td>C06 · FS</td><td><span class="static-field">0 days</span></td><td><span class="static-field wide">Day 28</span></td></tr>
+                  <tr><td>C08</td><td>Install interior finishes and fixtures; complete final inspection</td><td><span class="static-field">3 days</span></td><td>C07 · FS</td><td><span class="static-field">0 days</span></td><td><span class="static-field wide">Day 33</span></td></tr>
+                  <tr><td>X01</td><td>Install erosion and sediment controls</td><td><span class="static-field">2 days</span></td><td>C01 · FS</td><td><span class="static-field">0 days</span></td><td><span class="static-field wide">Sample</span></td></tr>
+                  <tr><td>X02</td><td>Construct the temporary site entrance</td><td><span class="static-field">2 days</span></td><td>C01 · FS</td><td><span class="static-field">0 days</span></td><td><span class="static-field wide">Sample</span></td></tr>
+                  <tr><td>X03</td><td>Set up temporary power and water service</td><td><span class="static-field">3 days</span></td><td>C01 · FS</td><td><span class="static-field">0 days</span></td><td><span class="static-field wide">Sample</span></td></tr>
+                  <tr><td>X04</td><td>Prepare the driveway and entry apron</td><td><span class="static-field">2 days</span></td><td>C02 · FS</td><td><span class="static-field">0 days</span></td><td><span class="static-field wide">Sample</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <aside class="side-stack" aria-label="Planning controls preview">
+          <section class="card side-panel">
+            <h3>Work week</h3>
+            <p class="small muted">Choose the working calendar.</p>
+            <div class="choice-row" aria-label="Work week preview">
+              <span class="choice selected">5 days</span><span class="choice">6 days</span><span class="choice">7 days</span>
+            </div>
+            <hr class="side-divider">
+            <h3>Relationships</h3>
+            <p class="small muted">Relationship editing is shown as a layout preview.</p>
+            <button class="button button-secondary button-small" type="button" disabled>＋ Add relationship</button>
+          </section>
+          <section class="card side-panel">
+            <h3>Planning changes</h3>
+            <p class="small muted">Fees are displayed here after planning calculations are implemented.</p>
+            <div class="cost-preview">
+              <div class="cost-line"><span>Change fees</span><strong>Not calculated</strong></div>
+              <div class="cost-line"><span>Crash / lengthening</span><strong>Not calculated</strong></div>
+              <div class="cost-line cost-total"><span>Estimated total</span><strong>—</strong></div>
+            </div>
+            <div class="callout" style="margin-top: 13px">Start opens a static running-screen preview. It does not start a clock.</div>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <section class="screen" id="running" role="tabpanel" aria-labelledby="running-title" hidden>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">Project 1 · Attempt 1</p>
+          <h1 id="running-title">Project in progress</h1>
+          <p class="muted" style="margin: 0">New single-family home · Phoenix, Arizona</p>
+        </div>
+        <div class="heading-actions">
+          <span class="tag tag-green">Running screen preview</span>
+          <button class="button button-secondary button-small" type="button" data-go="planning">Back to planning</button>
+        </div>
+      </div>
+
+      <div class="run-status">
+        <span class="pulse-dot" aria-hidden="true"></span>
+        <div><strong class="small">Clock paused for preview</strong><div class="micro">Day counter and today line are static in this mockup.</div></div>
+        <span class="tag" style="margin-left: auto">Day —</span>
+      </div>
+
+      <div class="stat-grid" style="margin-top: 14px">
+        <article class="card stat-card"><div class="stat-label">Current work week</div><div class="stat-value">5-day week</div><div class="stat-note">No weekend work shown</div></article>
+        <article class="card stat-card"><div class="stat-label">Finish forecast</div><div class="stat-value">Not calculated</div><div class="stat-note">Compared with contract date</div></article>
+        <article class="card stat-card"><div class="stat-label">Cost to date</div><div class="stat-value">Not calculated</div><div class="stat-note">Forecast total unavailable</div></article>
+        <article class="card stat-card"><div class="stat-label">Contract date</div><div class="stat-value">Fri, Apr 23, 2027</div><div class="stat-note">40th weekday</div></article>
+      </div>
+
+      <div class="schedule-layout">
+        <div class="schedule-main">
+          <section class="card panel">
+            <div class="panel-heading">
+              <div><h2>Live schedule</h2><p class="small muted" style="margin: 0">Same layout as Planning · static illustration</p></div>
+              <div class="chart-legend"><span class="legend-item"><span class="legend-swatch critical"></span>Critical · CP</span><span class="legend-item"><span class="legend-swatch"></span>Other activity</span></div>
+            </div>
+            <div class="chart-scroll">
+              <div class="chart-inner">
+                <div class="chart-axis"><span></span><div class="axis-label"><span>Day 1</span><span>Day 10</span><span>Day 20</span><span>Day 30</span><span>Day 40</span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">C01</span>Mobilize &amp; temporary facilities</span><div class="chart-track"><span class="bar critical" style="--start:0%;--length:7.5%">3d</span><span class="cp-mark" style="--start:0%;--length:7.5%">CP</span><span class="today-marker"><span class="marker-label">Today</span></span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">C02</span>Clear, grub &amp; rough-grade</span><div class="chart-track"><span class="bar critical" style="--start:7.5%;--length:10%">4d</span><span class="cp-mark" style="--start:7.5%;--length:10%">CP</span><span class="today-marker"></span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">C03</span>Utilities &amp; underground services</span><div class="chart-track"><span class="bar critical" style="--start:17.5%;--length:10%">4d</span><span class="cp-mark" style="--start:17.5%;--length:10%">CP</span><span class="today-marker"></span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">C04</span>Form, reinforce &amp; inspect footings</span><div class="chart-track"><span class="bar critical" style="--start:27.5%;--length:12.5%">5d</span><span class="cp-mark" style="--start:27.5%;--length:12.5%">CP</span><span class="today-marker"></span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">C05</span>Footings, foundation &amp; backfill</span><div class="chart-track"><span class="bar critical" style="--start:40%;--length:12.5%">5d</span><span class="cp-mark" style="--start:40%;--length:12.5%">CP</span><span class="today-marker"></span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">C06</span>Frame house &amp; dry in roof</span><div class="chart-track"><span class="bar critical" style="--start:52.5%;--length:15%">6d</span><span class="cp-mark" style="--start:52.5%;--length:15%">CP</span><span class="today-marker"></span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">C07</span>MEP rough-ins, insulation &amp; inspections</span><div class="chart-track"><span class="bar critical" style="--start:67.5%;--length:12.5%">5d</span><span class="cp-mark" style="--start:67.5%;--length:12.5%">CP</span><span class="today-marker"></span></div></div>
+                <div class="chart-row"><span class="chart-name"><span class="activity-id">C08</span>Finishes, fixtures &amp; final inspection</span><div class="chart-track"><span class="bar critical" style="--start:80%;--length:7.5%">3d</span><span class="cp-mark" style="--start:80%;--length:7.5%">CP</span><span class="today-marker"></span></div></div>
+              </div>
+            </div>
+            <p class="chart-caption">Static bars and today line are visual placeholders. No clock, recalculation, or event processing is active.</p>
+            <div class="table-wrap" style="margin-top: 14px">
+              <table>
+                <thead><tr><th>ID</th><th>Activity</th><th>Status</th><th>Remaining</th><th>Change</th></tr></thead>
+                <tbody>
+                  <tr><td>C01</td><td>Mobilize and establish temporary facilities</td><td><span class="tag tag-green">Complete</span></td><td>—</td><td>Locked</td></tr>
+                  <tr><td>C02</td><td>Clear, grub, and rough-grade the building pad</td><td><span class="tag tag-gold">In progress</span></td><td>—</td><td>Preview</td></tr>
+                  <tr><td>C03</td><td>Excavate for utilities and install underground services</td><td><span class="tag">Not started</span></td><td>—</td><td>Preview</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <aside class="side-stack">
+          <section class="card side-panel">
+            <h3>Run controls</h3>
+            <p class="small muted">Controls are visual only in this step.</p>
+            <div class="button-row"><button class="button button-secondary button-small" type="button" disabled>Pause</button><button class="button button-secondary button-small" type="button" data-go="results">End preview</button></div>
+            <hr class="side-divider">
+            <div class="cost-line"><span>Cost to date</span><strong>—</strong></div>
+            <div class="cost-line" style="margin-top: 8px"><span>Forecast finish</span><strong>—</strong></div>
+          </section>
+          <section class="card side-panel">
+            <h3>Event log</h3>
+            <div class="empty-state small">No event data in the static mockup.</div>
+          </section>
+        </aside>
+      </div>
+
+      <div class="run-samples">
+        <article class="card modal-preview">
+          <h3><span class="modal-icon" aria-hidden="true">W</span>Weekly pause preview</h3>
+          <p class="small muted">Week — done. Any changes?</p>
+          <div class="button-row"><span class="tag tag-gold">Countdown preview · 15 sec</span><button class="button button-secondary button-small" type="button" disabled>Resume</button></div>
+        </article>
+        <article class="card modal-preview">
+          <h3><span class="modal-icon event" aria-hidden="true">!</span>Event pause preview</h3>
+          <p class="small muted">Example event notification and impact details would appear here.</p>
+          <button class="button button-secondary button-small" type="button" disabled>Continue</button>
+        </article>
+      </div>
+    </section>
+
+    <section class="screen" id="results" role="tabpanel" aria-labelledby="results-title" hidden>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">Project 1 · Attempt 1 complete</p>
+          <h1 id="results-title">Project results</h1>
+          <p class="muted" style="margin: 0">New single-family home · score and cost fields are placeholders.</p>
+        </div>
+        <span class="tag tag-green">Results preview</span>
+      </div>
+
+      <div class="results-grid">
+        <article class="card result-card"><div class="stat-label">Actual finish</div><div class="stat-value">Not calculated</div><div class="stat-note">Compared with contract date</div></article>
+        <article class="card result-card"><div class="stat-label">Total cost</div><div class="stat-value">Not calculated</div><div class="stat-note">Contract budget · $100,000</div></article>
+        <article class="card result-card"><div class="stat-label">Schedule points</div><div class="stat-value">— / 100</div><div class="stat-note">Early or late finish</div></article>
+        <article class="card result-card"><div class="stat-label">Budget points</div><div class="stat-value">— / 100</div><div class="stat-note">Over or under budget</div></article>
+        <article class="card result-card"><div class="stat-label">Attempt score</div><div class="stat-value">— / 200</div><div class="stat-note">Schedule points + budget points</div></article>
+      </div>
+
+      <div class="result-layout">
+        <section class="card panel">
+          <div class="panel-heading"><div><h2>Cost breakdown</h2><p class="small muted" style="margin: 0">Whole-dollar categories</p></div></div>
+          <div class="breakdown">
+            <div class="cost-line"><span>Base activity costs</span><strong>—</strong></div>
+            <div class="cost-line"><span>Crashing</span><strong>—</strong></div>
+            <div class="cost-line"><span>Lengthening refunds</span><strong>—</strong></div>
+            <div class="cost-line"><span>Change fees</span><strong>—</strong></div>
+            <div class="cost-line"><span>Overtime</span><strong>—</strong></div>
+            <div class="cost-line"><span>Events</span><strong>—</strong></div>
+            <div class="cost-line"><span>General conditions</span><strong>—</strong></div>
+            <div class="cost-line"><span>Liquidated damages</span><strong>—</strong></div>
+          </div>
+        </section>
+        <section class="card panel">
+          <div class="panel-heading"><div><h2>Event log</h2><p class="small muted" style="margin: 0">Impact by week and activity</p></div></div>
+          <div class="empty-state">Event records will appear here after simulation is implemented.</div>
+          <div class="button-row" style="margin-top: 18px">
+            <button class="button button-primary" type="button" data-go="planning">Try again</button>
+            <button class="button button-secondary" type="button" data-go="final-score">Next project</button>
+          </div>
+        </section>
+      </div>
+      <div class="callout" style="margin-top: 16px">This is a results layout preview. No actual finish, cost, or score is produced.</div>
+    </section>
+
+    <section class="screen" id="final-score" role="tabpanel" aria-labelledby="final-title" hidden>
+      <div class="page-heading">
+        <div>
+          <p class="eyebrow">All projects complete</p>
+          <h1 id="final-title">Your final score</h1>
+          <p class="muted" style="margin: 0">A preview of the three-project summary.</p>
+        </div>
+        <span class="tag tag-green">Final score preview</span>
+      </div>
+
+      <div class="final-score-hero">
+        <p class="eyebrow">Total score</p>
+        <div class="final-score">— <span style="font-size: .35em; letter-spacing: 0">/ 600</span></div>
+        <p style="color: #d7e7dc; margin: 0">Scores will be calculated after gameplay is implemented.</p>
+      </div>
+
+      <div class="project-score-grid">
+        <article class="card project-score">
+          <p class="eyebrow">Project 1</p><h3>New single-family home</h3>
+          <div class="cost-line"><span>Best attempt</span><strong>— / 200</strong></div>
+          <div class="score-track"><div class="score-fill"></div></div>
+          <p class="micro muted" style="margin: 0">Activity set SFH-01</p>
+        </article>
+        <article class="card project-score">
+          <p class="eyebrow">Project 2</p><h3>Project concept preview</h3>
+          <div class="cost-line"><span>Best attempt</span><strong>— / 200</strong></div>
+          <div class="score-track"><div class="score-fill" style="width: 42%"></div></div>
+          <p class="micro muted" style="margin: 0">Selected from the chosen sector</p>
+        </article>
+        <article class="card project-score">
+          <p class="eyebrow">Project 3</p><h3>Project concept preview</h3>
+          <div class="cost-line"><span>Best attempt</span><strong>— / 200</strong></div>
+          <div class="score-track"><div class="score-fill" style="width: 68%"></div></div>
+          <p class="micro muted" style="margin: 0">Selected from the chosen sector</p>
+        </article>
+      </div>
+
+      <div class="button-row" style="justify-content: center; margin-top: 24px">
+        <button class="button button-primary" type="button" data-go="home">Play again <span aria-hidden="true">→</span></button>
+        <button class="button button-secondary" type="button" data-go="results">Review results</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const screens = Array.from(document.querySelectorAll(".screen"));
+    const tabs = Array.from(document.querySelectorAll("[data-screen]"));
+
+    function showScreen(id) {
+      const target = screens.find((screen) => screen.id === id);
+      if (!target) return;
+
+      screens.forEach((screen) => {
+        screen.hidden = screen !== target;
+      });
+
+      tabs.forEach((tab) => {
+        const selected = tab.dataset.screen === id;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+      });
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.addEventListener("click", (event) => {
+      const control = event.target.closest("[data-screen], [data-go]");
+      if (!control) return;
+      const screenId = control.dataset.screen || control.dataset.go;
+      if (screenId) showScreen(screenId);
+    });
+
+    document.addEventListener("keydown", (event) => {
+      const tab = event.target.closest("[role='tab']");
+      if (!tab || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+      event.preventDefault();
+      const currentIndex = tabs.indexOf(tab);
+      let nextIndex = currentIndex;
+      if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % tabs.length;
+      if (event.key === "ArrowLeft") nextIndex = (currentIndex - 1 + tabs.length) % tabs.length;
+      if (event.key === "Home") nextIndex = 0;
+      if (event.key === "End") nextIndex = tabs.length - 1;
+      tabs[nextIndex].focus();
+      showScreen(tabs[nextIndex].dataset.screen);
+    });
+  </script>
+</body>
+</html>

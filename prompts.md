@@ -199,3 +199,18 @@
 **Validation:** All three fixtures were checked for acyclic graphs, 12 activities, working-day-35 finish, exactly eight critical activities, equal baseline cost at 95% of budget, and a 1% net cost for crashing one critical day. Spec validation cases 1 (CPM) and 2 (cost/scoring) matched their expected outputs. Case 3 cannot run without an app implementation. `git diff --check` will be run for this change.
 
 **Did it work:** Yes. The first concept and its three activity sets are documented and pass the hand-checkable schedule and cost requirements.
+
+## 2026-12-06 — Build the static page-layout mockup
+
+**Who:** Andrew Rice
+
+**What they asked:** Build the first implementation stage as a page-layout mockup with no real calculations, then provide a checklist of things to review. Do not commit.
+
+**What changed:**
+- Created `index.html` with the Home, How to Play, Planning, Running, Results, and Final Score screens.
+- Added screen navigation and static illustrative content for the first residential activity set. Schedule, cost, score, clock, and event controls remain non-functional.
+- No commit was made.
+
+**Validation:** Browser-tested all six screen tabs and the Home → Planning → Running → Results → Final Score navigation. Confirmed the planning table displays 12 rows, the running preview has a static today line, and the page has no horizontal overflow at laptop and desktop widths. HTML structure checks passed, and `git diff --check` passed.
+
+**Did it work:** Yes. The static layout is built and ready for review; no application calculations are active.
