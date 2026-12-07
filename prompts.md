@@ -482,3 +482,18 @@
 **Validation:** All 34 conflict checks and 22 run-time edit checks passed. Case 4 by hand and in the game: C02 3 working days early, 5 working days of delay, finish working day 37, $97,250, 114 points. Case 1 matched (finish working day 9; E float 7 working days), case 2 ($22,600; 30 attempt points), case 3 (seed 270, residential, all three projects, both attempts and a replay), all 48 scenario sets and the weather-model check passed. Library relationships are all FS with lag 0, so SS, FF and several hard predecessors were checked by calling the conflict function directly. The checks ran in a temporary single-file copy of `qa.html` and `index.html` because no local web server was available.
 
 **Did it work:** Yes.
+
+## 2026-12-07 — Fix delay-day refunds and validate the schedule engine
+
+**Who:** JD Wilson
+
+**What they asked:** Fix the locked Planning screen counting weather and conflict delay days as lengthening refunds, then verify the schedule engine against the spec's validation plan and the Simulation clock section (sent as a task from another Claude Code session).
+
+**What changed:**
+- `index.html`: once an attempt starts, the Planning cost panel (and the Results tab before the finish) uses the run's charged costs, so delay days earn no refund and add no change fees.
+- `qa.html`: added one regression check for this (35 conflict checks now); it fails on the previous code.
+- `validation.md` (new): results table, open items, and the manual checks still to do.
+
+**Validation:** All items in `validation.md` passed, including cases 1 to 4 (case 3 for all three seed-270 projects) and the normal-speed clock. The real `qa.html` was not run over a local web server, which this session could not set up; checks ran in a temporary single-file copy.
+
+**Did it work:** Yes.

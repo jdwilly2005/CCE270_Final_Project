@@ -434,6 +434,9 @@
         check("Case 4: recorded in the event log", state().eventLog.some((entry) => entry.startsWith("Subcontractor conflict: C02")));
         check("Case 4: only the $250 Planning change fee, no refund for the added days",
           state().accounting.changeFees === 250 && state().accounting.lengtheningRefund === 0 && state().accounting.crashCost === 0);
+        check("Case 4: the locked Planning panel shows no refund for delay days and matches Running",
+          byId("plan-lengthening-refund").textContent === "$0" && byId("plan-change-fees").textContent === "$250" &&
+          byId("plan-total-cost").textContent === byId("running-cost-forecast").textContent);
         const before = JSON.stringify([state().plan, state().accounting, state().pendingEdits]);
         change(field("C02", "duration"), 8);
         check("Crash lock: shortening C02 is refused and nothing changes",

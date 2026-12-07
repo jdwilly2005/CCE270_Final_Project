@@ -3589,7 +3589,9 @@
     }
 
     function renderEstimate(project, calculation, activities, relationships, schedule) {
-      currentEstimate = getPlanningEstimate(project, calculation);
+      // Once an attempt starts, only the edits actually charged count: weather and conflict
+      // days lengthen activities in the plan but never earn a refund.
+      currentEstimate = runState ? getRunEstimate(calculation) : getPlanningEstimate(project, calculation);
       const estimate = currentEstimate;
       const values = {
         "plan-base-cost": estimate.baseCost,
