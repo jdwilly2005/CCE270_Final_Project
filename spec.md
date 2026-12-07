@@ -70,7 +70,7 @@ The CPM works in working days. A working day is a day the crew works: Monday to 
    - SS: successor LS − lag + this activity's duration
    - FF: successor LF − lag
    - LS = LF − duration
-4. **Total float** = LS − ES. Activities with total float = 0 are critical and drawn in red.
+4. **Total float** = LS − ES. Activities with total float of 0 or less are critical and drawn in red. Float can go negative during a run when started work can no longer satisfy a relationship, for example when the predecessor of a started FF successor is lengthened.
 5. **Recalculate** after every edit and every event, using actual dates for finished and in-progress work.
 6. **Scenario rule:** at the start of each scenario (normal durations, 5-day weeks, no events), exactly 8 activities are critical, and the project finishes on working day 35. That leaves 5 working days of float before the day-40 contract date.
 7. **No loops:** the relationships must never form a cycle. An added relationship that would create one is refused with a message.
@@ -436,6 +436,7 @@ Run these cases with working-time values measured from day 0, as defined in the 
 
 - For every activity, EF = ES + duration and total float = LS − ES. Forward-pass dates respect all predecessor constraints and the player-set planned start; backward-pass dates use the most restrictive successor constraint.
 - LF is never later than the project finish. A (10 working days) to B (2 working days), SS lag 0: the project finishes on working day 10, and A has LF = 10 and total float 0 (B has LF = 10 and total float 8).
+- Negative float is critical. A (8 working days, lengthened from 5) to B (8 working days, already started on day 0), FF lag 3: the project finishes on working day 8, and A has LF = 5 and total float −3, so A is critical.
 - Check multiple predecessors, multiple successors, tied critical paths, a terminal activity with no successors, positive float, and a planned start later than the logic-driven start.
 - Check that schedule and budget points stay between 0 and 100, attempt scores between 0 and 200, and final scores between 0 and 600. Include exact on-time/on-budget scoring (100 points), and inputs that exercise both score caps.
 - Check schedule scores: day 35 earns 50 points, day 34 earns 60, day 36 and contract day 40 each earn 50, day 30 reaches the 100-point cap, and one day late at day 41 earns 40. Confirm an exact contract-date and exact-budget attempt totals 100, while the unchanged day-35 baseline no longer receives 75 schedule points.

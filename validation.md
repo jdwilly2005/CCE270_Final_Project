@@ -23,6 +23,7 @@ Expected values were worked by hand from `spec.md` before comparing. Days are wo
 |---|---|---|---|
 | CPM equations, 5,000 random FS/SS/FF networks with lags and planned starts | 0 differences from an independent calculation; no LF past finish | 0 differences | Pass |
 | LF capped at finish: A (10) to B (2), SS lag 0 | Finish 10; A LF 10, float 0; B LF 10, float 8 days | Same | Pass |
+| Negative float is critical: A (lengthened 5 to 8) to started B (8), FF lag 3 | Finish 8; A LF 5, float −3 days, critical | Same (**fixed after the run above**; engine function only) | Pass |
 | Two tied paths, terminal activity, planned start later than logic | Finish 7; both paths float 0; terminal float 4; delayed activity starts day 3, float 2 days | Same | Pass |
 | Loop refused (Planning and during a run) | Message; nothing changes | Same; fees stay $0 | Pass |
 | Planning fees: change one item, then change it back | $250, then $0 | Same | Pass |
@@ -58,7 +59,6 @@ Expected values were worked by hand from `spec.md` before comparing. Days are wo
 
 ## Open items (not changed)
 
-- **FF link with a started successor:** if the predecessor is then lengthened, it can show negative float (example: −3 days) and is not marked critical, so weather cannot hit it. The spec does not say how this should work.
 - **Spec contradiction:** the game has a manual Pause button; the spec says there are no other pauses.
 - **Team decision pending:** 6- and 7-day weeks are cheaper than 5-day weeks ($92,750 and $90,250 against $95,000, including the $250 change fee).
 - **Screens (spec Outputs):** no cost to date or $/% over or under on Running; no relationship arrows or weekend shading on the Gantt chart. The Results tab, opened during a run, still says "Planning estimate only."

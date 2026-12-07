@@ -2025,7 +2025,7 @@
           const { ES, EF } = dates.get(activity.id);
           const { LS, LF } = latest.get(activity.id);
           const totalFloat = LS - ES;
-          return { ...activity, ES, EF, LS, LF, totalFloat, critical: totalFloat === 0 };
+          return { ...activity, ES, EF, LS, LF, totalFloat, critical: totalFloat <= 0 };
         })
       };
     }
@@ -3824,7 +3824,7 @@
       getRequiredElement("fixture-baseline-finish").textContent = `Working day ${calculation.projectFinish}`;
       getRequiredElement("fixture-baseline-finish").nextElementSibling.textContent = formatDate(finishDate.toISOString().slice(0, 10));
       getRequiredElement("fixture-critical-count").textContent = `${criticalCount} activities`;
-      getRequiredElement("fixture-status").textContent = `${activeSet.id} — ${activeSet.name}: calculated finish is working day ${calculation.projectFinish}; ${criticalCount} activities have zero total float.`;
+      getRequiredElement("fixture-status").textContent = `${activeSet.id} — ${activeSet.name}: calculated finish is working day ${calculation.projectFinish}; ${criticalCount} activities are critical (total float of 0 working days or less).`;
       getRequiredElement("result-total-cost").nextElementSibling.textContent = `Contract budget · ${formatMoney(project.budgetAmount)}`;
       getRequiredElement("result-status").textContent = "Planning estimate only. No clock or event costs are included.";
       renderEstimate(project, calculation, activities, relationships, currentSchedule);

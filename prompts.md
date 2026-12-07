@@ -497,3 +497,18 @@
 **Validation:** All items in `validation.md` passed, including cases 1 to 4 (case 3 for all three seed-270 projects) and the normal-speed clock. The real `qa.html` was not run over a local web server, which this session could not set up; checks ran in a temporary single-file copy.
 
 **Did it work:** Yes.
+
+## 2026-12-07 — Treat negative float as critical
+
+**Who:** JD Wilson
+
+**What they asked:** Fix the open engine gap where an activity could show negative total float and not be marked critical, so weather could not delay it.
+
+**What changed:**
+- `index.html`: activities with total float of 0 working days or less are now critical; updated the Planning status text to match.
+- `spec.md`: updated the total-float rule and added a negative-float property check.
+- `validation.md`: added the check and removed the open item.
+
+**Validation:** Cases 1 (CPM) and 2 (cost and score) matched, as did the float-cap example. The new example gave A LF 5, total float −3, critical. The game page loaded with no startup script error and SFH-01 showed finish day 35 with 8 critical activities. Cases 3 and 4 and the `qa.html` checks were not rerun; negative float needs a started FF successor, which those cases do not contain.
+
+**Did it work:** Yes.
