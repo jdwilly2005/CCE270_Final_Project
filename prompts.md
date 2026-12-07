@@ -524,3 +524,19 @@
 **Validation:** Cases 1 (CPM) and 2 (cost and score) matched, as did the float-cap example. The new example gave A LF 5, total float −3, critical. The game page loaded with no startup script error and SFH-01 showed finish day 35 with 8 critical activities. Cases 3 and 4 and the `qa.html` checks were not rerun; negative float needs a started FF successor, which those cases do not contain.
 
 **Did it work:** Yes.
+
+## 2026-12-07 — Wrap up JD's part
+
+**Who:** JD Wilson
+
+**What they asked:** Do the wrap-up: export JD's agent chats, and add JD's part to the README and contribution report.
+
+**What changed:**
+- Added six cleaned chat exports in `chats/jd-wilson/` (typed prompts, task briefs and agent replies; tool output, system messages and private details removed). A seventh, a fork of the setup chat, was not exported.
+- Added a Team contributions section to `README.md` and a Validation results section to `spec.md`.
+
+**Validation:** Scanned the chats for email addresses, home-folder paths, tokens and private links. No application code changed; cases 1 and 2 still matched.
+
+**Did it work:** Yes. JD reviewed and asked to push.
+
+**Follow-up the same day:** Moved the chats into `chats/jd-wilson/` and copied the property checks into the spec, as the Part 2 instructions require. Added JD's two screenshots to `screenshots/`, plus the audience, screenshots, local run command and draft Andrew Rice and Harrison Coy contributions to `README.md`. The GitHub Pages address is not added because Pages is not turned on.
