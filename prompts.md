@@ -424,6 +424,18 @@
 
 **Did it work:** Yes.
 
+## 2026-12-07 — Explain how to open the app
+
+**Who:** Andrew Rice
+
+**What they asked:** Identify the terminal command needed to open the browser app.
+
+**What changed:** No project files were changed. Added this prompt-log entry. The app is a standalone static HTML project, so it can be opened directly or served locally with a static HTTP server.
+
+**Validation:** Confirmed [README.md](./README.md) says to open `index.html` directly or serve the folder with a static web server. No application behavior changed, so no spec validation cases apply to this response. `git diff --check` will be run if this log entry is committed.
+
+**Did it work:** Yes. The exact Windows terminal options are to run `py -m http.server 8765` and open `http://localhost:8765/index.html`, or open `index.html` directly with `start index.html`.
+
 ## 2026-12-07 — Show the refused-edit message during a run
 
 **Who:** JD Wilson
